@@ -21,7 +21,7 @@ from pcp.identifiers import (
 )
 from pcp.identifiers import generate_ticket as generate_ticket
 from pcp.landing import Landing, Section
-from pcp.lp import DISCOVERY, FEDERATION, LPError, select_primary, validate_profile
+from pcp.lp import DISCOVERY, FEDERATION, JOBS, LPError, select_primary, validate_profile
 from pcp.nbl.compiler import valid_actor_label
 from pcp.nbl.registry import (
     ALL_STANDARD_MODULES,
@@ -442,6 +442,20 @@ CREATE TABLE IF NOT EXISTS notes (
     PRIMARY KEY (workspace_id, id)
 );
 
+CREATE TABLE IF NOT EXISTS service_jobs (
+    workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    id INTEGER NOT NULL,
+    grant_id INTEGER NOT NULL REFERENCES grants(id) ON DELETE CASCADE,
+    service TEXT NOT NULL,
+    service_version TEXT NOT NULL,
+    note_id INTEGER NOT NULL,
+    note_revision INTEGER NOT NULL,
+    note_text TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('ACCEPTED','RUNNING','SUCCEEDED','FAILED','UNKNOWN')),
+    observed_at TEXT,
+    PRIMARY KEY (workspace_id, id)
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
     id INTEGER NOT NULL,
@@ -810,7 +824,7 @@ class Storage:
         mod_tuple = tuple(dict.fromkeys(modules))
         grant_scope = scope or GrantScope()
         application = self.applications.resolve(grant_scope.app)
-        if {DISCOVERY, FEDERATION}.intersection(mod_tuple):
+        if {DISCOVERY, FEDERATION, JOBS}.intersection(mod_tuple):
             if protocol_version != "0.5" or not {DISCOVERY, "core.read"} <= set(mod_tuple):
                 raise ValueError("LP requires PCP 0.5, core.read and lp.discovery")
             ws = next((w for w in self.list_workspaces() if w.id == workspace_id), None)

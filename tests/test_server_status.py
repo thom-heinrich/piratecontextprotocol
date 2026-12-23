@@ -168,7 +168,10 @@ def test_inspector_and_policy_controls(env):
     cfg, s, c = env
     w = s.seed_nordlicht_v05_workspace()
     opts = c.get("/_cockpit/configuration").json()
-    assert len(opts["registry"]) == 15 and opts["env"]["PCP_MAX_BATCH_OPS"] == 10
+    registry = {op["name"]: op["module"] for op in opts["registry"]}
+    assert len(registry) == 16
+    assert registry["job/submit"] == "lp.jobs"
+    assert opts["env"]["PCP_MAX_BATCH_OPS"] == 10
     for value, expected in [("all", 200), ("bogus", 422)]:
         assert c.get("/_cockpit/policy", params={"wid": w.id, "value": value}).status_code == expected
     updated = s.get_workspace_by_slug(w.slug)

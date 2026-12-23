@@ -26,6 +26,11 @@ def execute(
 
     name = op.op
 
+    if name == "job/submit":
+        from pcp.jobs import submit
+
+        return submit(store, conn, ws_id, grant, op, slot_values)
+
     # ── std.note ────────────────────────────────────────────────────
     if name == "note/add":
         text = str(op.args[0])
