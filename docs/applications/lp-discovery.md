@@ -49,4 +49,4 @@ The first two routes are specified by section 26. The resolve and record routes,
 
 Trusted local application handlers can call `context.federation.members()`, `resolve(workspace)` or `export(workspace)` with a federation grant. An export uses the verified peer's read-only entry and parses the declared landing evidence. A plain grant receives `None`. A handler can raise `Refused("CAPACITY_UNKNOWN")` to roll back a slot with an explicit business error. Peer reads do not commit anything on the destination. Each local change requires its own transaction.
 
-See the [three-node trial](../../experiments/discovery/README.md) for automatic enrollment within a closed deployment and the operator-run acceptance checks. There is no global crawler, automatic enrollment of unknown internet nodes, remote write or LP-05 service contract in this version.
+See the [three-node trial](../../experiments/discovery/README.md) for automatic enrollment within a closed deployment and the operator-run acceptance checks. There is no global crawler, automatic enrollment of unknown internet nodes, or remote write. See [LP-05 local service jobs](lp-jobs.md) for the separate service option.

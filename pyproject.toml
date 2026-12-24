@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "pcp-server"
 authors = [{ name = "Thom Heinrich" }]
 maintainers = [{ name = "Thom Heinrich" }]
-version = "0.5.9"
+version = "0.5.10"
 description = "PCP Reference Server & Application Host for PCP 0.5 Basic, NBL 0.1 and PCP 0.4 compatibility"
 readme = "README.md"
 license = "MIT"

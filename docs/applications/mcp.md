@@ -62,7 +62,7 @@ For lists of choices, check all that apply. Leave an optional list unchecked to 
 
 Public endpoints require HTTPS. For private addresses set `PCP_MCP_ORIGINS` on the dashboard process to a comma-separated list of exact origins. For a service on the same machine, an example is `PCP_MCP_ORIGINS=http://127.0.0.1:8000 pcp cockpit`. Plain HTTP is limited to explicitly enabled loopback addresses. In Docker, loopback means the running container. Redirects are rejected.
 
-## Scope of 0.5.9
+## Scope of 0.5.10
 
 - Streamable HTTP with MCP 2026-07-28 discovery or 2025-11-25 initialization. JSON and request-scoped event streams are supported. This version has no stdio launcher, interactive login or background jobs.
 - A discovery attempt allows up to 32 pages, 512 tools and 2 MiB. A read allows 256 KiB. Each operation has a 15-second deadline. A changed or incomplete catalog cannot trigger a call.

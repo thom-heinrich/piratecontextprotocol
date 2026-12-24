@@ -54,3 +54,9 @@ pcp-node/
 !/deploy/caddy/
 *.pdf
 /website/
+
+# Local operator secrets
+secrets/
+
+# Local usage reports and collector sockets
+.pcp-counts/

@@ -1,5 +1,5 @@
 x-node: &node
-  image: pcp-server:0.5.9
+  image: pcp-server:0.5.10
   command: ["python", "/lab/node.py", "serve"]
   user: "1000:1000"
   init: true

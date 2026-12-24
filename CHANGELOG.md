@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.10
+
+- Start a [temporary workspace](https://pcp.cx/#demo) empty or with sample data. Copy a prompt for your chat and distinguish a link open from a saved reply.
+- Enable [LP-05 local jobs](docs/applications/lp-jobs.md) with `pcp grant create --lp services`. Try the offline worker in the source or application kit. The server records acceptance before the worker runs and keeps uncertain outcomes for review.
+- Operators can enable [private usage totals](docs/deployment/usage.md) for up to 30 days. The feature is off by default.
+- Include the community walkthrough for verifying a first write, additional federation tests and the local job implementation from PRs #6, #7 and #8. PCP stays at 0.5 and NBL at 0.1.
+
 ## 0.5.9
 
 - Credit [Thom Heinrich](https://thomheinrich.com/) as the creator and maintainer of Pirate Context Protocol in the documentation, MIT license and Python package metadata. The existing PCP Contributors notice remains in place.

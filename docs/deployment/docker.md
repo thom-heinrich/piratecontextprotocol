@@ -30,7 +30,7 @@ Use `docker compose down` to stop the stack. Run `docker compose up -d --wait` t
 
 ## HTTPS with Caddy
 
-Build the image specified in [the deployment file](../../deploy/caddy/compose.yaml) with `docker build -t pcp-server:0.5.9 .`. Set `PCP_PUBLIC_ORIGIN` in that file to your HTTPS origin and run `docker compose -f deploy/caddy/compose.yaml up -d --wait`. The private network is named `pcp`. Connect your Caddy container to it and include [the route snippet](../../deploy/caddy/Caddyfile.snippet) inside the site block. The Caddy template uses `/pcp/0.4` and `/pcp/0.5`.
+Build the image specified in [the deployment file](../../deploy/caddy/compose.yaml) with `docker build -t pcp-server:0.5.10 .`. Set `PCP_PUBLIC_ORIGIN` in that file to your HTTPS origin and run `docker compose -f deploy/caddy/compose.yaml up -d --wait`. The private network is named `pcp`. Connect your Caddy container to it and include [the route snippet](../../deploy/caddy/Caddyfile.snippet) inside the site block. The Caddy template uses `/pcp/0.4` and `/pcp/0.5`.
 
 Verify the public `/pcp/0.5/healthz` and a read grant through the proxy. Preserve the raw path and original origin. Keep grant paths, handover tokens and user text out of proxy logs. An optional [owner account](owner.md) enables the human interface under `/pcp/admin`.
 
