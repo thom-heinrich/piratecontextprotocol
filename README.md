@@ -24,7 +24,7 @@ Open https://pcp.cx/try and set up a PCP server on localhost.
 Verify that it works and show me how to access it.
 ```
 
-[Installation guide](https://pcp.cx/try#install) · [Docker](docs/deployment/docker.md) · [Server source](https://pcp.cx/try/pcp_server-0.5.8.tar.gz) · [Temporary workspace source](https://pcp.cx/try/pcp-temporary-workspace.zip)
+[Installation guide](https://pcp.cx/try#install) · [Docker](docs/deployment/docker.md) · [Server source](https://pcp.cx/try/pcp_server-0.5.9.tar.gz) · [Temporary workspace source](https://pcp.cx/try/pcp-temporary-workspace.zip)
 
 <details>
 <summary>Run the dashboard and MCP editor from this checkout (Python 3.11+)</summary>
@@ -90,7 +90,7 @@ The owner decides what a link permits and can revoke it at any time. The agent o
 | State | A versioned workspace persists across requests | [Stateless requests](https://modelcontextprotocol.io/specification/2026-07-28/basic#statelessness) can reference stored application state by ID |
 | Writes | Atomic local batches, dry runs, version checks and receipts for retries | Each tool defines its transaction and retry guarantees |
 
-Based on [PCP 0.5 Revision 4](https://pcp.cx/try/spec.html) with server 0.5.8 and the [MCP specification of 28 July 2026](https://modelcontextprotocol.io/specification/2026-07-28).
+Based on [PCP 0.5 Revision 4](https://pcp.cx/try/spec.html) with server 0.5.9 and the [MCP specification of 28 July 2026](https://modelcontextprotocol.io/specification/2026-07-28).
 
 ### Can PCP act as “ngrok for MCP”?
 
@@ -104,8 +104,8 @@ We built Pirate Context Protocol on the web so you can choose which data and act
 
 ## Implementation status
 
-[![Server release v0.5.8](assets/release.svg)](https://github.com/thom-heinrich/piratecontextprotocol/releases/tag/v0.5.8)
-[![Download PCP Server 0.5.8 for Python](assets/download.svg)](https://pcp.cx/try/pcp_server-0.5.8-py3-none-any.whl)
+[![Server release v0.5.9](assets/release.svg)](https://github.com/thom-heinrich/piratecontextprotocol/releases/tag/v0.5.9)
+[![Download PCP Server 0.5.9 for Python](assets/download.svg)](https://pcp.cx/try/pcp_server-0.5.9-py3-none-any.whl)
 
 [Verify the download](https://pcp.cx/try/SHA256SUMS) · [Installation guide](https://pcp.cx/try#install)
 
@@ -120,6 +120,10 @@ Hosting a public demo? The [temporary workspace example](experiments/temporary-w
 ## Repository guide
 
 The [reference server](docs/applications/reference-server.md) lives in `src/pcp/` and the web interface in `src/pcp/cockpit/`. To build an application, start with the [examples](examples/README.md) or the [developer kit](kit/README.md). The [documentation](docs/README.md) covers deployment and the multi-node experiments in `experiments/`.
+
+## Creator and maintainer
+
+[Thom Heinrich](https://thomheinrich.com/) ([@thom-heinrich](https://github.com/thom-heinrich)) created Pirate Context Protocol and maintains the [specification](https://pcp.cx/try/spec.html) and reference server with help from the [PCP contributors](https://github.com/thom-heinrich/piratecontextprotocol/graphs/contributors).
 
 ## Contributing
 
