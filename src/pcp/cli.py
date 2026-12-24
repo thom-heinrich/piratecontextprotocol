@@ -16,7 +16,7 @@ from pcp.applications.cli import inputs as application_inputs
 from pcp.cockpit.account import add_admin_commands
 from pcp.config import Settings
 from pcp.link.cli import add_link_commands
-from pcp.lp import DISCOVERY, FEDERATION, validate_profile
+from pcp.lp import DISCOVERY, FEDERATION, SERVICES, validate_profile
 from pcp.nbl.compiler import valid_actor_label
 from pcp.nbl.registry import (
     ALL_BASIC_V05_MODULES,
@@ -225,7 +225,16 @@ def _cmd_grant_create(args: argparse.Namespace) -> int:
         if proto != "0.5" or "lp" not in ws.config:
             print("LP needs PCP 0.5 and a configured workspace. Run pcp lp configure first.", file=sys.stderr)
             return 1
-        modules += (DISCOVERY, FEDERATION) if args.lp == "federation" else (DISCOVERY,)
+        modules += (DISCOVERY,)
+        if args.lp == "federation":
+            modules += (FEDERATION,)
+        elif args.lp == "services":
+            if scope.app:
+                print("LP-05 services use the workspace application.", file=sys.stderr)
+                return 1
+            if "std.note" not in modules:
+                modules += ("std.note",)
+            modules += (SERVICES,)
 
     if args.scope_label and scope.scope_label is None:
         scope = GrantScope(scope_label=args.scope_label)
@@ -392,7 +401,9 @@ def build_parser() -> argparse.ArgumentParser:
     labels.add_argument("--label", default="default", help="Private operator label")
     labels.add_argument("--agent", help="Public grant label recorded on new receipts")
     p_grc.add_argument(
-        "--lp", choices=("discovery", "federation"), help="Grant LP-01 or LP-01 and LP-02 reads"
+        "--lp",
+        choices=("discovery", "federation", "services"),
+        help="Enable LP discovery, federation reads or local services (job submission requires rw)",
     )
     p_grc.add_argument("--history", action="store_true", help="Allow scoped workspace change history")
     p_grc.add_argument("--programs", action="store_true", help="Allow the short program registry")

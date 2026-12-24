@@ -371,3 +371,51 @@ def test_service_names_are_unambiguous_keys():
     lp.validate_profile(
         "blue", profile("blue", services=[{"name": "read-only", "description": "Discovery only"}])
     )
+
+
+def test_cli_services_from_profile_to_job(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "local.db"
+    monkeypatch.setenv("PCP_DB_PATH", str(db))
+    assert main(["workspace", "create", "--slug", "blue", "--name", "Blue"]) == 0
+    config = tmp_path / "service.json"
+    config.write_text(
+        json.dumps(
+            profile(
+                "blue",
+                services=[
+                    {
+                        "name": "check",
+                        "version": "1",
+                        "description": "Example",
+                        "output_schema": {"type": "boolean"},
+                    }
+                ],
+            )
+        )
+    )
+    assert main(["lp", "configure", "--workspace", "blue", "--file", str(config)]) == 0
+    args = ["grant", "create", "--workspace", "blue", "--lp", "services"]
+    assert main(args + ["--pcp-version", "0.4"]) == 1
+    capsys.readouterr()
+
+    def entry(profile):
+        assert main(args + ["--profile", profile]) == 0
+        out = capsys.readouterr().out
+        assert "lp.services" in out and "lp.federation" not in out
+        return urlsplit(out.split("Entry URL:")[-1].strip()).path
+
+    read = entry("read")
+    write = entry("rw")
+    with TestClient(create_app(Settings.from_env()), headers=MD) as c:
+        assert "/lp/services" in c.get(read).text
+        assert "job/submit" not in c.get(read + "/help").text
+        assert "INPUT: ID.note" in c.get(read + "/lp/services").text
+        assert "job/submit" in c.get(write + "/help").text
+        assert c.get(read + "/n/" + generate_nonce() + "/b/job/submit/check/1").status_code == 404
+        assert c.get(write + "/n/" + generate_nonce() + "/b/note/add/Test").status_code == 200
+        nonce = generate_nonce()
+        submitted = c.get(write + "/n/" + nonce + "/b/job/submit/check/1")
+        assert "job.1 | ACCEPTED" in submitted.text and "/lp/job/1" in submitted.text
+        assert "/lp/job/1" in c.get(write + "/receipt/" + nonce).text
+        assert "STATUS: ACCEPTED" in c.get(write + "/lp/job/1").text
+        assert c.get(read + "/lp/job/1").status_code == 404
