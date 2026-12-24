@@ -63,6 +63,7 @@ include = [
     "/pyproject.toml", "/Dockerfile", "/compose.yaml", "/.dockerignore", "/.gitignore", "/.gitattributes",
     "/assets/PCP-README-Banner.png", "/assets/PCP-Dashboard.png", "/assets/PCP-API-Section.png",
     "/assets/PCP-Architecture.svg", "/assets/PCP-Architecture-mobile.svg",
+    "/assets/PCP-HackerGit.png", "/assets/PCP-HackerGit-dark.png", "/assets/PCP-Trendar.png",
     "/assets/release.svg", "/assets/download.svg",
     "/assets/website.svg", "/assets/quickstart.svg", "/assets/specification.svg", "/assets/contribute.svg",
     "/deploy/caddy/compose.yaml", "/deploy/caddy/Caddyfile.snippet",

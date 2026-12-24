@@ -13,6 +13,21 @@
 
 The agent needs a browser or web tool that can open the link. Its permissions determine which follow-up requests it can make.
 
+<p align="center">
+  <a href="https://news.ycombinator.com/item?id=51012583"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/PCP-HackerGit-dark.png" />
+    <img src="assets/PCP-HackerGit.png" width="250" alt="HackerGit · #2 Show HN of the Week · 197 points · week of Dec 21, 2026">
+  </picture></a>
+  <a href="https://trendoday.com/github/rising/2026/12/23?entry=%2Fthom-heinrich%2Fpiratecontextprotocol#entry-%2Fthom-heinrich%2Fpiratecontextprotocol"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://trendoday.com/badge/github/repo/thom-heinrich/piratecontextprotocol.svg?v=rank-history-4&amp;source=github-rising&amp;date=2026-12-23&amp;theme=dark" />
+    <img src="https://trendoday.com/badge/github/repo/thom-heinrich/piratecontextprotocol.svg?v=rank-history-4&amp;source=github-rising&amp;date=2026-12-23" width="258" alt="Trendoday Rising · Daily · #5 on Dec 23, 2026">
+  </picture></a>
+  <br>
+  <a href="https://trendar.org/repo/thom-heinrich/piratecontextprotocol"><img src="assets/PCP-Trendar.png" width="222" alt="Trendar · #1 for new AI Agents repositories on Dec 24, 2026"></a>
+  <br>
+  <sub>Rankings captured Dec 24, 2026 · <a href="https://hackergit.org/r/thom-heinrich/piratecontextprotocol">HackerGit ranking</a> · <a href="https://news.ycombinator.com/item?id=51012583">HN discussion</a></sub>
+</p>
+
 ## Quickstart
 
 [Start a free 60-minute workspace](https://pcp.cx/#demo) without registration. Start empty or choose **Try with sample data**. Pick a permission level, copy the prompt into your chat and watch for a link open or a saved reply. Use test data only. You can delete the workspace early to stop both links. [Verify that an agent's first write actually happened](experiments/temporary-workspaces/README.md#verify-an-agents-first-write).
