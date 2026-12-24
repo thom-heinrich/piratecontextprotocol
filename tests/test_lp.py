@@ -341,3 +341,33 @@ def test_local_service_jobs_commit_replay_and_never_redispatch_unknown(tmp_path)
         (2, "1", "quote"),
         (3, "1", "quote"),
     ]
+
+
+def test_services_dependencies_and_legacy_grant(tmp_path):
+    db, ws, client = instance(tmp_path, "blue")
+    assert lp.JOBS == lp.SERVICES == "lp.services"
+    with pytest.raises(ValueError, match="std.note"):
+        grant(db, ws, READ + (lp.SERVICES,))
+    with pytest.raises(ValueError, match="lp.discovery"):
+        grant(db, ws, ALL_BASIC_V05_MODULES + (lp.SERVICES,))
+    with pytest.raises(ValueError, match="0.5"):
+        db.create_grant(ws.id, modules=WRITE + (lp.SERVICES,), protocol_version="0.4")
+    plain, _ = grant(db, ws, WRITE)
+    assert client.get(plain + "/lp/services").status_code == 404
+    assert "job/submit" not in client.get(plain + "/help").text
+    base, g = grant(db, ws, WRITE + (lp.SERVICES,))
+    with db._connect() as con:
+        con.execute("UPDATE grants SET modules_json=? WHERE id=?", (json.dumps([*WRITE, "lp.jobs"]), g.id))
+    assert "lp.services" in client.get(base + "/lp/node").text
+    assert client.get(base + "/lp/services").status_code == 200
+    assert "job/submit" in client.get(base + "/help").text
+
+
+def test_service_names_are_unambiguous_keys():
+    service = {"name": "quote", "version": "1", "description": "Example"}
+    for rows in ([service, dict(service, version="2")], [dict(service, name="invalid-key")]):
+        with pytest.raises(ValueError, match="distinct NBL keys"):
+            lp.validate_profile("blue", profile("blue", services=rows))
+    lp.validate_profile(
+        "blue", profile("blue", services=[{"name": "read-only", "description": "Discovery only"}])
+    )

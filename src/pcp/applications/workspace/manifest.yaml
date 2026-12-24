@@ -41,7 +41,7 @@ operations:
   summary: Stage logical deletion of a note (60s ticket)
   handler: execute
 - name: job/submit
-  module: lp.jobs
+  module: lp.services
   effect: WRITE
   parameters:
     service: KEY

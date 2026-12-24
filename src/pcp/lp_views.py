@@ -1,4 +1,4 @@
-"""Grant-scoped read views for LP-01 and LP-02."""
+"""Grant-scoped read views for LP-01, LP-02 and LP-05."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from dataclasses import replace
 from pcp.lp import (
     DISCOVERY,
     FEDERATION,
-    JOBS,
     NAME,
     OBJECT,
     REFERENCE,
+    SERVICES,
     LPError,
     ObjectView,
     directory_for,
@@ -44,7 +44,7 @@ def render_lp(*, store, cap, action, target, base_b, settings, token_fn, reader_
     if not result:
         return None
     grant, snap = result
-    permission = {"node": DISCOVERY, "record": DISCOVERY, "services": JOBS, "job": JOBS}.get(
+    permission = {"node": DISCOVERY, "record": DISCOVERY, "services": SERVICES, "job": SERVICES}.get(
         action, FEDERATION
     )
     if permission not in grant.module_set:
@@ -83,7 +83,7 @@ def render_lp(*, store, cap, action, target, base_b, settings, token_fn, reader_
 
     try:
         if action == "services":
-            rows = ["SERVICES:"] + [
+            rows = ["SERVICES:", "INPUT: ID.note"] + [
                 "SERVICE: " + service.model_dump_json(exclude_none=True)
                 for service in record.services
                 if service.version is not None

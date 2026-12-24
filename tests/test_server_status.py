@@ -170,7 +170,7 @@ def test_inspector_and_policy_controls(env):
     opts = c.get("/_cockpit/configuration").json()
     registry = {op["name"]: op["module"] for op in opts["registry"]}
     assert len(registry) == 16
-    assert registry["job/submit"] == "lp.jobs"
+    assert registry["job/submit"] == "lp.services"
     assert opts["env"]["PCP_MAX_BATCH_OPS"] == 10
     for value, expected in [("all", 200), ("bogus", 422)]:
         assert c.get("/_cockpit/policy", params={"wid": w.id, "value": value}).status_code == expected

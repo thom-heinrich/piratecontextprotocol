@@ -21,7 +21,15 @@ from pcp.identifiers import (
 )
 from pcp.identifiers import generate_ticket as generate_ticket
 from pcp.landing import Landing, Section
-from pcp.lp import DISCOVERY, FEDERATION, JOBS, LPError, select_primary, validate_profile
+from pcp.lp import (
+    DISCOVERY,
+    FEDERATION,
+    SERVICES,
+    LPError,
+    normalize_modules,
+    select_primary,
+    validate_profile,
+)
 from pcp.nbl.compiler import valid_actor_label
 from pcp.nbl.registry import (
     ALL_STANDARD_MODULES,
@@ -821,10 +829,12 @@ class Storage:
         now_ts = self.clock()
         now_iso = epoch_to_iso(now_ts)
         expires_at = (now_ts + ttl_seconds) if ttl_seconds is not None else None
-        mod_tuple = tuple(dict.fromkeys(modules))
+        mod_tuple = normalize_modules(modules)
         grant_scope = scope or GrantScope()
         application = self.applications.resolve(grant_scope.app)
-        if {DISCOVERY, FEDERATION, JOBS}.intersection(mod_tuple):
+        if SERVICES in mod_tuple and "std.note" not in mod_tuple:
+            raise ValueError("lp.services requires std.note")
+        if {DISCOVERY, FEDERATION, SERVICES}.intersection(mod_tuple):
             if protocol_version != "0.5" or not {DISCOVERY, "core.read"} <= set(mod_tuple):
                 raise ValueError("LP requires PCP 0.5, core.read and lp.discovery")
             ws = next((w for w in self.list_workspaces() if w.id == workspace_id), None)
@@ -2049,7 +2059,7 @@ class Storage:
             workspace_id=int(row["workspace_id"]),
             cap_prefix=str(row["cap_prefix"]),
             label=str(row["label"]),
-            modules=tuple(json.loads(row["modules_json"] or "[]")),
+            modules=normalize_modules(json.loads(row["modules_json"] or "[]")),
             revoked=bool(row["revoked"]),
             expires_at=float(row["expires_at"]) if row["expires_at"] is not None else None,
             created_at=str(row["created_at"]),

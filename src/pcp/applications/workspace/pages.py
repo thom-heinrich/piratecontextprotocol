@@ -1330,7 +1330,18 @@ def build_receipt_page(
         if not t_id_str.isdigit():
             continue
         t_id = int(t_id_str)
-        if t_kind == "note" and t_id in vis_notes and sr.code != "NOTE_DELETED":
+        if t_kind == "job" and "lp.services" in grant.module_set:
+            candidates.append(
+                ActionCandidate(
+                    key=f"JOB_{t_id}",
+                    caption=f"Check job {t_id}",
+                    role="READ",
+                    route=f"/lp/job/{t_id}",
+                    priority=1,
+                    rule_order=idx,
+                )
+            )
+        elif t_kind == "note" and t_id in vis_notes and sr.code != "NOTE_DELETED":
             candidates.append(
                 ActionCandidate(
                     key=f"NOTE_{t_id}",
@@ -1725,7 +1736,18 @@ def build_batch_page(
         if not tid_s.isdigit():
             continue
         tid = int(tid_s)
-        if tk == "task" and grant.can_see_task(tid):
+        if tk == "job" and "lp.services" in grant.module_set:
+            candidates.append(
+                ActionCandidate(
+                    key=f"JOB_{tid}",
+                    caption=f"Check job {tid}",
+                    role="READ",
+                    route=f"/lp/job/{tid}",
+                    priority=1,
+                    rule_order=-1,
+                )
+            )
+        elif tk == "task" and grant.can_see_task(tid):
             returned_tasks.append(tid)
         elif tk == "dd" and grant.can_see_dd(tid):
             returned_dd.append(tid)

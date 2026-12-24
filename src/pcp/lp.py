@@ -18,7 +18,16 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DISCOVERY = "lp.discovery"
 FEDERATION = "lp.federation"
-JOBS = "lp.jobs"
+SERVICES = "lp.services"
+# Kept for Python callers of the pre-release LP-05 implementation.
+JOBS = SERVICES
+
+
+def normalize_modules(modules):
+    """Preserve previously issued LP-05 grants while advertising the Rev. 4 name."""
+    return tuple(dict.fromkeys(SERVICES if m == "lp.jobs" else m for m in modules))
+
+
 NAME = r"[a-z][a-z0-9_-]{0,62}"
 OBJECT = r"(note|task|dd)\.([1-9][0-9]{0,18})"
 ID = Annotated[str, Field(pattern=f"^{NAME}$")]
@@ -142,6 +151,11 @@ def validate_profile(slug, config):
     profile = Profile.model_validate(config)
     if profile.workspace != slug:
         raise ValueError("LP workspace must match its slug")
+    from pcp.nbl.compiler import NAME_RE
+
+    job_names = [s.name for s in profile.services if s.version is not None]
+    if len(set(job_names)) != len(job_names) or any(not NAME_RE.fullmatch(k) for k in job_names):
+        raise ValueError("Versioned service names must be distinct NBL keys")
     names = {}
     for member in (profile, *profile.contacts):
         if names.setdefault(member.node, member.workspace) != member.workspace:

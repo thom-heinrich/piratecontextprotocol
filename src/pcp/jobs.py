@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import closing
 from dataclasses import dataclass
 
-from pcp.lp import JOBS, LPError, select_primary, validate_profile
+from pcp.lp import SERVICES, LPError, select_primary, validate_profile
 from pcp.nbl.types import SlotResult
 
 
@@ -31,7 +31,7 @@ def submit(store, conn, workspace_id, grant, operation, slot_values):
     if not grant.can_see_note(note_id):
         raise _DomainError("NOT_FOUND", 404)
     workspace = store._get_workspace_locked(conn, workspace_id)
-    if JOBS not in grant.module_set or "lp" not in workspace.config:
+    if SERVICES not in grant.module_set or "lp" not in workspace.config:
         raise _DomainError("NOT_FOUND", 404)
     profile = validate_profile(workspace.slug, workspace.config["lp"])
     service = next((s for s in profile.services if s.name == service_name and s.version is not None), None)
@@ -115,7 +115,7 @@ def run_one(store, workspace_id, handlers):
             if key not in available or key not in handlers:
                 continue
             grant = store._lookup_active_grant_by_id(conn, row["grant_id"], now_ts=store.clock())
-            if grant is not None and JOBS in grant.module_set and grant.can_see_note(row["note_id"]):
+            if grant is not None and SERVICES in grant.module_set and grant.can_see_note(row["note_id"]):
                 break
         else:
             conn.execute("ROLLBACK")
