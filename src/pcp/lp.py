@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DISCOVERY = "lp.discovery"
 FEDERATION = "lp.federation"
+DEAD_DROP = "lp.dead_drop"
 SERVICES = "lp.services"
 # Kept for Python callers of the pre-release LP-05 implementation.
 JOBS = SERVICES
@@ -34,6 +35,7 @@ ID = Annotated[str, Field(pattern=f"^{NAME}$")]
 Epoch = Annotated[int, Field(gt=0)]
 Role = Literal["primary", "replica"]
 REFERENCE = re.compile(rf"(?:(?P<workspace>{NAME}):)?{OBJECT}")
+QUALIFIED_REF = re.compile(rf"^(?P<workspace>{NAME}):(?P<type>note|task|dd)\.(?P<id>[1-9][0-9]{{0,18}})$")
 
 
 class LPError(Exception):

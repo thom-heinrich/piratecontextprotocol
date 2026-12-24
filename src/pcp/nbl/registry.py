@@ -9,6 +9,23 @@ from pcp.nbl.schema import registry_from_manifest
 STANDARD_REGISTRY = registry_from_manifest(WORKSPACE_MANIFEST["operations"], "workspace", native=True)
 STANDARD_SPECS = STANDARD_REGISTRY.all_specs()
 
+LP_EXTENSION_SPECS = (
+    OperationSpec(
+        op="drop/deliver",
+        module="lp.dead_drop",
+        positionals=(
+            ParamSpec("origin", "QUALIFIED.dd"),
+            ParamSpec("revision", "INT"),
+            ParamSpec("text", "TEXT"),
+        ),
+        returns="dd",
+        access="write",
+        effect="data",
+        summary="Deliver a board post copy from another directory workspace idempotently",
+    ),
+)
+LP_EXTENSION_REGISTRY = Registry(list(LP_EXTENSION_SPECS))
+
 READER_MODULES = ("core.read",)
 
 ALL_STANDARD_MODULES = (

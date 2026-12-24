@@ -16,7 +16,7 @@ from pcp.applications.cli import inputs as application_inputs
 from pcp.cockpit.account import add_admin_commands
 from pcp.config import Settings
 from pcp.link.cli import add_link_commands
-from pcp.lp import DISCOVERY, FEDERATION, SERVICES, validate_profile
+from pcp.lp import DEAD_DROP, DISCOVERY, FEDERATION, SERVICES, validate_profile
 from pcp.nbl.compiler import valid_actor_label
 from pcp.nbl.registry import (
     ALL_BASIC_V05_MODULES,
@@ -228,6 +228,13 @@ def _cmd_grant_create(args: argparse.Namespace) -> int:
         modules += (DISCOVERY,)
         if args.lp == "federation":
             modules += (FEDERATION,)
+        elif args.lp == "dead_drop":
+            if scope.app:
+                print("LP-03 dead-drop delivery uses the workspace application.", file=sys.stderr)
+                return 1
+            if "std.board" not in modules:
+                modules += ("std.board",)
+            modules += (FEDERATION, DEAD_DROP)
         elif args.lp == "services":
             if scope.app:
                 print("LP-05 services use the workspace application.", file=sys.stderr)
@@ -402,8 +409,8 @@ def build_parser() -> argparse.ArgumentParser:
     labels.add_argument("--agent", help="Public grant label recorded on new receipts")
     p_grc.add_argument(
         "--lp",
-        choices=("discovery", "federation", "services"),
-        help="Enable LP discovery, federation reads or local services (job submission requires rw)",
+        choices=("discovery", "federation", "dead_drop", "services"),
+        help="Enable LP discovery, federation reads, dead-drop delivery or local services",
     )
     p_grc.add_argument("--history", action="store_true", help="Allow scoped workspace change history")
     p_grc.add_argument("--programs", action="store_true", help="Allow the short program registry")

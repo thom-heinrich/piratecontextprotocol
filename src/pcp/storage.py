@@ -22,6 +22,7 @@ from pcp.identifiers import (
 from pcp.identifiers import generate_ticket as generate_ticket
 from pcp.landing import Landing, Section
 from pcp.lp import (
+    DEAD_DROP,
     DISCOVERY,
     FEDERATION,
     SERVICES,
@@ -233,7 +234,13 @@ class GrantRecord:
     def allowed_registry(self, base: Registry | None = None) -> Registry:
         if "nbl.batch" not in self.module_set or self.application is None:
             return Registry([])
-        base = base or self.application.registry
+        if base is None:
+            from pcp.nbl.registry import LP_EXTENSION_SPECS
+
+            specs = list(self.application.registry.all_specs())
+            if not self.scope.app and {DISCOVERY, FEDERATION, DEAD_DROP, "std.board"} <= self.module_set:
+                specs.extend(LP_EXTENSION_SPECS)
+            base = Registry(specs)
         return base.filter_by_modules(self.module_set, allowed_ops=self.scope.allowed_ops)
 
     @property
@@ -287,6 +294,11 @@ class BoardRecord:
     ref_deleted: bool
     created_at: str
     claimed_at: str | None
+    origin_directory: str | None = None
+    origin_workspace: str | None = None
+    origin_type: str | None = None
+    origin_id: int | None = None
+    origin_revision: int | None = None
 
 
 @dataclass(frozen=True)
@@ -499,6 +511,11 @@ CREATE TABLE IF NOT EXISTS board_posts (
     ref_id INTEGER,
     claimed_by_grant_id INTEGER,
     claimed_at TEXT,
+    origin_directory TEXT,
+    origin_workspace TEXT,
+    origin_type TEXT,
+    origin_id INTEGER,
+    origin_revision INTEGER,
     deleted INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     PRIMARY KEY (workspace_id, id)
@@ -616,6 +633,24 @@ class Storage:
         # Persist an explicit cursor even for pre-upgrade rows. Never infer authors retrospectively.
         conn.execute("UPDATE receipts SET history_id = rowid WHERE history_id IS NULL")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS receipt_order ON receipts(workspace_id, history_id)")
+
+        board_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(board_posts)").fetchall()}
+        for column, sql_type in (
+            ("origin_directory", "TEXT"),
+            ("origin_workspace", "TEXT"),
+            ("origin_type", "TEXT"),
+            ("origin_id", "INTEGER"),
+            ("origin_revision", "INTEGER"),
+        ):
+            if column not in board_cols:
+                conn.execute(f"ALTER TABLE board_posts ADD COLUMN {column} {sql_type}")
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS board_post_delivery_key
+            ON board_posts(workspace_id, origin_directory, origin_workspace, origin_type, origin_id, origin_revision)
+            WHERE origin_directory IS NOT NULL
+            """
+        )
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(
@@ -834,7 +869,9 @@ class Storage:
         application = self.applications.resolve(grant_scope.app)
         if SERVICES in mod_tuple and "std.note" not in mod_tuple:
             raise ValueError("lp.services requires std.note")
-        if {DISCOVERY, FEDERATION, SERVICES}.intersection(mod_tuple):
+        if DEAD_DROP in mod_tuple and not {FEDERATION, "std.board"} <= set(mod_tuple):
+            raise ValueError("lp.dead_drop requires lp.federation and std.board")
+        if {DISCOVERY, FEDERATION, DEAD_DROP, SERVICES}.intersection(mod_tuple):
             if protocol_version != "0.5" or not {DISCOVERY, "core.read"} <= set(mod_tuple):
                 raise ValueError("LP requires PCP 0.5, core.read and lp.discovery")
             ws = next((w for w in self.list_workspaces() if w.id == workspace_id), None)
@@ -2134,6 +2171,11 @@ class Storage:
             ref_deleted=self._is_ref_deleted(conn, ws_id, ref_type, ref_id),
             created_at=str(row["created_at"]),
             claimed_at=row["claimed_at"],
+            origin_directory=row["origin_directory"],
+            origin_workspace=row["origin_workspace"],
+            origin_type=row["origin_type"],
+            origin_id=int(row["origin_id"]) if row["origin_id"] is not None else None,
+            origin_revision=int(row["origin_revision"]) if row["origin_revision"] is not None else None,
         )
 
     @staticmethod

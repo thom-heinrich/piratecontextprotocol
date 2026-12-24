@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class ParamSpec:
     name: str
-    kind: str  # TEXT, KEY, PRIO, DATE, TICKET, ID.note, ID.task, ID.dd, REF
+    kind: str  # TEXT, KEY, PRIO, DATE, TICKET, INT, ID.note, ID.task, ID.dd, REF, QUALIFIED.dd
 
 
 @dataclass(frozen=True)

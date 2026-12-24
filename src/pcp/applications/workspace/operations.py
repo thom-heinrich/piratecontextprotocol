@@ -434,6 +434,104 @@ def execute(
             True,
         )
 
+    # ── lp.dead_drop (Rev. 4 §27.2) ─────────────────────────────────
+    if name == "drop/deliver":
+        import json
+
+        from pcp.lp import QUALIFIED_REF, validate_profile
+
+        if not grant.allows_collection("dd"):
+            raise _DomainError("FORBIDDEN", 403, target="dd")
+
+        ws_row = conn.execute(
+            "SELECT slug, config_json FROM workspaces WHERE id = ?",
+            (ws_id,),
+        ).fetchone()
+        if ws_row is None:
+            raise _DomainError("UNRESOLVED", 404)
+        ws_config = json.loads(ws_row["config_json"] or "{}")
+        if "lp" not in ws_config:
+            raise _DomainError("UNRESOLVED", 404)
+        profile = validate_profile(str(ws_row["slug"]), ws_config["lp"])
+
+        origin = str(op.args[0])
+        origin_rev = int(op.args[1])
+        text = str(op.args[2])
+        match = QUALIFIED_REF.fullmatch(origin)
+        if not match or match.group("type") != "dd":
+            raise _DomainError("INVALID_TYPE", 422, target=origin)
+        origin_ws = match.group("workspace")
+        origin_type = match.group("type")
+        origin_id = int(match.group("id"))
+
+        # Accept only source workspaces in the receiver's configured directory (no remote fetch).
+        members = {profile.workspace, *(c.workspace for c in profile.contacts)}
+        if origin_ws not in members:
+            raise _DomainError("UNRESOLVED", 404, target=origin)
+
+        existing = conn.execute(
+            """
+            SELECT id, content FROM board_posts
+            WHERE workspace_id = ?
+              AND origin_directory = ?
+              AND origin_workspace = ?
+              AND origin_type = ?
+              AND origin_id = ?
+              AND origin_revision = ?
+              AND deleted = 0
+            """,
+            (ws_id, profile.directory, origin_ws, origin_type, origin_id, origin_rev),
+        ).fetchone()
+
+        meta = {"origin": origin, "origin_rev": str(origin_rev)}
+        if existing is not None:
+            existing_id = int(existing["id"])
+            if not grant.can_see_dd(existing_id):
+                raise _DomainError("NOT_FOUND", 404, target=origin)
+            if str(existing["content"]) == text:
+                return (
+                    SlotResult(
+                        slot=op.slot,
+                        status="OK",
+                        op=name,
+                        code="UNCHANGED",
+                        target=f"dd.{existing_id}",
+                        meta=meta,
+                    ),
+                    ("dd", existing_id),
+                    False,
+                )
+            raise _DomainError(
+                "DELIVERY_CONFLICT",
+                409,
+                target=f"dd.{existing_id}",
+                error_target=("dd", existing_id),
+            )
+
+        did = store._allocate_id(conn, ws_id, "dd")
+        conn.execute(
+            """
+            INSERT INTO board_posts (
+                workspace_id, id, content, status, parent_id, ref_type, ref_id,
+                origin_directory, origin_workspace, origin_type, origin_id, origin_revision,
+                deleted, created_at
+            ) VALUES (?, ?, ?, 'OPEN', NULL, NULL, NULL, ?, ?, ?, ?, ?, 0, ?)
+            """,
+            (ws_id, did, text, profile.directory, origin_ws, origin_type, origin_id, origin_rev, now_iso),
+        )
+        return (
+            SlotResult(
+                slot=op.slot,
+                status="OK",
+                op=name,
+                code="DELIVERED",
+                target=f"dd.{did}",
+                meta=meta,
+            ),
+            ("dd", did),
+            True,
+        )
+
     # ── std.ticket ──────────────────────────────────────────────────
     if name in ("ticket/confirm", "ticket/cancel"):
         tid = str(op.args[0])

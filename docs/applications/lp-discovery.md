@@ -49,4 +49,14 @@ The first two routes are specified by section 26. The resolve and record routes,
 
 Trusted local application handlers can call `context.federation.members()`, `resolve(workspace)` or `export(workspace)` with a federation grant. An export uses the verified peer's read-only entry and parses the declared landing evidence. A plain grant receives `None`. A handler can raise `Refused("CAPACITY_UNKNOWN")` to roll back a slot with an explicit business error. Peer reads do not commit anything on the destination. Each local change requires its own transaction.
 
+## Deliver board posts across workspaces (LP-03)
+
+To allow idempotent cross-workspace board delivery (`drop/deliver`) into a configured primary workspace, issue a writable grant with `--lp dead_drop`:
+
+```sh
+pcp grant create --workspace orchard --profile rw --lp dead_drop
+```
+
+That flag grants `lp.discovery`, `lp.federation`, `std.board` and `lp.dead_drop` while keeping existing `--lp federation` grants read-only. A caller submits `drop/deliver/blue:dd.19/1/Check%20the%20quote` using the destination grant; the destination checks directory membership locally without fetching the source, stores the copy with its immutable origin, returns `UNCHANGED` on a new-nonce retry with identical text, and returns `409 DELIVERY_CONFLICT` on conflicting text.
+
 See the [three-node trial](../../experiments/discovery/README.md) for automatic enrollment within a closed deployment and the operator-run acceptance checks. There is no global crawler, automatic enrollment of unknown internet nodes, or remote write. See [LP-05 local service jobs](lp-jobs.md) for the separate service option.
