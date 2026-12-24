@@ -90,3 +90,7 @@ python -m pytest -q tests
 - **404** — check the link lifetime, installation, grant and protocol version. Restarting the temporary launcher creates new links.
 - **409** — refresh and inspect the new state before deciding on a new write. If the previous response was lost, retry the same URL or inspect its receipt first.
 - **Browser refuses an agent-generated URL** — record that transport limitation. A person may relay a reviewed address, which counts as an assisted run.
+
+## Local service jobs
+
+Run `python service_worker.py` in the unpacked kit. It submits a synthetic note and processes one job offline. See [LP-05](../docs/applications/lp-jobs.md) to use the handler with a local workspace.

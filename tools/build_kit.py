@@ -40,6 +40,7 @@ def collect(wheel, generated, project):
     files = {wheel.name: wheel.read_bytes(), "LICENSE": (ROOT / "LICENSE").read_bytes()}
     for name in ("README.md", "Dockerfile", "LIVE.md", "manifest.schema.json", "try_it.py", "verify.py"):
         files[name] = (KIT / name).read_bytes()
+    files["service_worker.py"] = (ROOT / "examples/service_worker.py").read_bytes()
     for name in TESTS:
         files["tests/" + name] = (ROOT / "tests" / name).read_bytes()
     for sample in SAMPLES:
@@ -58,7 +59,7 @@ def collect(wheel, generated, project):
     files["README.md"] = readme.encode()
     owner = (ROOT / "docs/deployment/owner.md").read_text("utf-8")
     files["ADMIN.md"] = owner.replace("](../applications/", "](docs/applications/").encode()
-    for guide_name in ("anything", "sharing", "mcp"):
+    for guide_name in ("anything", "sharing", "mcp", "lp-jobs"):
         name = f"docs/applications/{guide_name}.md"
         data = (ROOT / name).read_bytes()
         files[name] = data.replace(b"../deployment/owner.md", b"../../ADMIN.md")
