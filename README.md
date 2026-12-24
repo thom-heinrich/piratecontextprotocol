@@ -22,10 +22,17 @@ The agent needs a browser or web tool that can open the link. Its permissions de
     <source media="(prefers-color-scheme: dark)" srcset="https://trendoday.com/badge/github/repo/thom-heinrich/piratecontextprotocol.svg?v=rank-history-4&amp;source=github-rising&amp;date=2026-12-23&amp;theme=dark" />
     <img src="https://trendoday.com/badge/github/repo/thom-heinrich/piratecontextprotocol.svg?v=rank-history-4&amp;source=github-rising&amp;date=2026-12-23" width="258" alt="Trendoday Rising · Daily · #5 on Dec 23, 2026">
   </picture></a>
+  <a href="https://trendoday.com/hacker-news/show/weekly/2026/12/24?entry=51012583#entry-51012583"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://trendoday.com/badge/hacker-news/story/51012583-show-hn-give-any-web-llm-read-write-access-to-your-stuff.svg?v=rank-history-4&amp;source=hn-show-week&amp;date=2026-12-24&amp;theme=dark" />
+    <img src="https://trendoday.com/badge/hacker-news/story/51012583-show-hn-give-any-web-llm-read-write-access-to-your-stuff.svg?v=rank-history-4&amp;source=hn-show-week&amp;date=2026-12-24" width="205" alt="Trendoday · #8 Show HN Weekly on Dec 24, 2026">
+  </picture></a>
   <br>
   <a href="https://trendar.org/repo/thom-heinrich/piratecontextprotocol"><img src="assets/PCP-Trendar.png" width="222" alt="Trendar · #1 for new AI Agents repositories on Dec 24, 2026"></a>
+  <a href="https://mcp.liqiwa.com/topic/multi-agent.html"><img src="assets/PCP-MCP-Radar.png" width="162" alt="MCP Radar · #1 of 188 Multi-Agent repositories by stars on Dec 24, 2026"></a>
+  <a href="https://gitnova.dev/en/c/ai_agents"><img src="assets/PCP-GitNova.png" width="136" alt="GitNova · #3 in AI Agents by magnitude on Dec 24, 2026"></a>
+  <a href="https://upstar.dev/t/python?p=day"><img src="assets/PCP-Upstar.png" width="148" alt="Upstar · #5 in Python over 24 hours on Dec 24, 2026"></a>
   <br>
-  <sub>Rankings captured Dec 24, 2026 · <a href="https://hackergit.org/r/thom-heinrich/piratecontextprotocol">HackerGit ranking</a> · <a href="https://news.ycombinator.com/item?id=51012583">HN discussion</a></sub>
+  <sub>Rankings captured Dec 24, 2026 · <a href="https://hackergit.org/r/thom-heinrich/piratecontextprotocol">HackerGit</a> ranks GitHub projects. <a href="https://trendoday.com/hacker-news/story/51012583-show-hn-give-any-web-llm-read-write-access-to-your-stuff?source=hn-show-week&amp;date=2026-12-24">Trendoday</a> tracks the Show HN list.</sub>
 </p>
 
 ## Quickstart
