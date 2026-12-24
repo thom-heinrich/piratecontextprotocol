@@ -6,6 +6,17 @@ The service runs a single PCP 0.5 process. Each workspace has a private in-memor
 
 The limits are 80 simultaneous workspaces, six creations per IP address per ten minutes and 40 committed write batches per workspace. A batch has up to five operations. Existing receipts and reads remain available after the write budget runs out. Each text input accepts at most 1,024 UTF-8 bytes within the 2,000-byte URL budget. The application allows notes, tasks and board messages. It has no upload route, application installer or access to the private node database.
 
+## Verify an agent's first write
+
+A new workspace starts empty, so it is easy to check whether an agent actually wrote anything, using one invented note.
+
+1. [Start a workspace](https://pcp.cx/#demo). Type an invented note such as "Invented: pick up stamps" and click **Add note**. It appears once in the list under **Your workspace**.
+2. Click **Read only**, then **Copy for chat**, and paste the prompt and link into a chat with web access. The prompt only asks the chat to summarize what it reads, and a read-only link carries no write permission, so the item list and the "v1 · 1 of 40 writes" line from step 1 should look the same after the chat answers.
+3. Start a fresh chat. This time click **Read and write**, then **Copy for chat**, and paste that prompt and link instead. It asks the agent to add one short note confirming what it understood, and the link now carries write permission.
+4. After the chat replies, check **Your workspace** again (click **Refresh** if it has not updated on its own). The write count should have gone up by one, and a new "Note" item with the agent's text should appear exactly once in the list, not duplicated.
+5. If the chat only describes a link or an action instead of opening it, nothing happens here: PCP writes happen when a link is actually requested, not when an agent talks about one. An unchanged write count and item list, with no new note, means the write is still only proposed.
+6. Click **Delete workspace** to stop both links now that the test is done.
+
 ## Run locally
 
 Install the [PCP server](https://pcp.cx/try#source) and its dependencies in a Python 3.11+ environment. For a service-only test, use a fresh directory and run these commands from the example folder.
