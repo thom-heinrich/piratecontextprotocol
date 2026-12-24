@@ -134,6 +134,47 @@ def test_f02_qualified_ref_and_bare_local(pair):
     assert db.get_workspace_version(ws.id) == remote.get_workspace_version(other.id) == 1
 
 
+def test_f02_qualified_ref_task_and_dd_cross_workspace(pair, tmp_path):
+    """Same as test_f02_qualified_ref_and_bare_local, for tasks and board posts (LP-02)."""
+    db, ws, c, base, remote, other, _, _, calls = pair
+    cfg = Settings(db_path=tmp_path / "green-client.db", mount_prefix="/pcp/0.4")
+    cb = TestClient(create_app(cfg, storage=remote), base_url="https://green.example", headers=MD)
+
+    w_blue, _ = grant(db, ws, WRITE)
+    w_green, _ = grant(remote, other, WRITE)
+    assert c.get(w_blue + "/n/" + generate_nonce() + "/b/task/add/blue-task").status_code == 200
+    assert c.get(w_blue + "/n/" + generate_nonce() + "/b/dd/post/blue-post").status_code == 200
+    assert cb.get(w_green + "/n/" + generate_nonce() + "/b/task/add/green-task").status_code == 200
+    assert cb.get(w_green + "/n/" + generate_nonce() + "/b/dd/post/green-post").status_code == 200
+
+    # Complete the task and claim the board post on green only.
+    assert cb.get(w_green + "/n/" + generate_nonce() + "/b/task/done/1").status_code == 200
+    assert cb.get(w_green + "/n/" + generate_nonce() + "/b/dd/claim/1").status_code == 200
+
+    blue_version = db.get_workspace_version(ws.id)
+    green_version = remote.get_workspace_version(other.id)
+
+    for kind, text in (("task", "blue-task"), ("dd", "blue-post")):
+        for ref in (f"{kind}.1", f"blue:{kind}.1"):
+            r = c.get(base + "/lp/resolve/" + ref)
+            assert f"REFERENCE: blue:{kind}.1" in r.text and f'"text":"{text}"' in r.text
+            assert f"TYPE: {kind} | ID: 1 | REVISION: 1" in r.text
+    assert not calls
+
+    r = c.get(base + "/lp/resolve/green:task.1")
+    assert "REFERENCE: green:task.1" in r.text
+    assert '"text":"green-task"' in r.text and '"status":"DONE"' in r.text
+    assert "TYPE: task | ID: 1 | REVISION: 2" in r.text
+
+    r = c.get(base + "/lp/resolve/green:dd.1")
+    assert "REFERENCE: green:dd.1" in r.text
+    assert '"text":"green-post"' in r.text and '"status":"CLAIMED"' in r.text
+    assert "TYPE: dd | ID: 1 | REVISION: 2" in r.text
+
+    assert db.get_workspace_version(ws.id) == blue_version
+    assert remote.get_workspace_version(other.id) == green_version
+
+
 def test_f03_conflict_no_remote_request_and_no_local_write(pair):
     db, ws, c, base, _, _, _, contact, calls = pair
     duplicate = contact | {"node": "green-alt"}
