@@ -276,6 +276,17 @@ def compile_and_bind_actions(
                 "LP_NODE", "Node and services", "READ", route="/lp/node", priority=3, rule_order=80
             ),
         ]
+        if "lp.services" in grant.module_set:
+            candidates.append(
+                ActionCandidate(
+                    "LP_SERVICES",
+                    "List job services",
+                    "READ",
+                    route="/lp/services",
+                    priority=2,
+                    rule_order=-2,
+                )
+            )
         if "lp.federation" in grant.module_set and not any(c.key.startswith("RESOLVE_") for c in candidates):
             candidates.append(
                 ActionCandidate(
@@ -521,6 +532,12 @@ def build_help_page(
     )
     if "lp.discovery" in grant.module_set:
         extra = ["LP 0.1: /lp/node (identity and declared services)"]
+        if "lp.services" in grant.module_set:
+            extra.append("LP-05: /lp/services | /lp/job/{id} (submitting grant only)")
+            if grant.allowed_registry().get("job/submit"):
+                extra.append(
+                    "job/submit accepts a service key and a visible note ID. ACCEPTED means queued. Read the job for its outcome."
+                )
         if "lp.federation" in grant.module_set:
             extra.append("LP: /lp/directory | /lp/resolve/{workspace} | /lp/resolve/{workspace}:note.17")
         page = replace(page, rows=(*extra, *page.rows))

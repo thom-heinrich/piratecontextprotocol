@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pcp.nbl.registry import STANDARD_REGISTRY
+from pcp.nbl.registry import LP_EXTENSION_REGISTRY, STANDARD_REGISTRY
 from pcp.nbl.types import SlotResult
 from pcp.storage import GrantRecord, Storage, WorkspaceRecord
 
@@ -21,7 +21,7 @@ class HistoryEntry:
 
 def _visible_change(grant: GrantRecord, slot: SlotResult) -> str | None:
     """Never project a raw receipt, ticket ID, error or a hidden slot count."""
-    spec = STANDARD_REGISTRY.get(slot.op)
+    spec = STANDARD_REGISTRY.get(slot.op) or LP_EXTENSION_REGISTRY.get(slot.op)
     if slot.status != "OK" or spec is None or spec.access != "write":
         return None
     if grant.scope.allowed_ops is not None and slot.op not in grant.scope.allowed_ops:

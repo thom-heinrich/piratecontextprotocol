@@ -23,7 +23,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.types import Receive, Scope, Send
 
-from pcp import NBL_VERSION, PCP_LEGACY_VERSION, PCP_VERSION, __version__
+from pcp import NBL_VERSION, PCP_LEGACY_VERSION, PCP_VERSION, __version__, usage
 from pcp.config import Settings
 from pcp.handover import (
     READER_NOTICE,
@@ -497,6 +497,13 @@ class PCPApplication:
             response=response,
             meta=meta,
         )
+        if (
+            usage.SOCKET
+            and request.method == "GET"
+            and response.status_code == 200
+            and decoded_path.rstrip("/") in ("/pcp", "/pcp/0.4", "/pcp/0.5", "/pcp/probe")
+        ):
+            usage.add("node", usage.actor(request.headers))
         if meta.view != "infra":
             self.traffic.record(response.status_code, view_mode == "reader")
         await response(scope, receive, send)

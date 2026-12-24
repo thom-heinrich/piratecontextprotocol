@@ -2,11 +2,12 @@
   <div id="start-space" class="trial-start">
     <div>
       <h2>Your own space for 60 minutes</h2>
-      <p>Start empty. Add a note or task, then copy a link into a chat. Your workspace stays online for one hour, even if you close the tab. You can delete it earlier.</p>
+      <p>Bring your own text or try a sample note and task. Give a chat a link, then watch for a reply here. You can delete the workspace at any time.</p>
       <p class="trial-terms">Free · No registration · Text only</p>
     </div>
     <div>
       <button class="primary-btn" id="create-space" type="button">Create workspace <span aria-hidden="true">→</span></button>
+      <button class="under" id="sample-space" type="button">Try with sample data</button>
       <p class="trial-small">Use test data only. The server can read it. Keep this tab to manage your links. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/report">Report abuse</a></p>
     </div>
   </div>
@@ -38,6 +39,13 @@
           <button type="button" id="space-write" aria-pressed="false">Read and write</button>
         </div>
         <p id="space-scope"></p>
+        <div class="trial-client"><label for="space-client">Prompt for</label>
+          <select id="space-client">
+            <option value="chat">Any web chat</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+          </select>
+        </div>
         <label for="space-link">Agent link</label>
         <input id="space-link" readonly autocomplete="off" spellcheck="false">
         <div class="trial-actions">
@@ -45,6 +53,17 @@
           <button type="button" id="copy-space-url" class="under">Copy link</button>
           <a id="open-space" class="under" target="_blank" rel="noopener noreferrer">Preview ↗</a>
         </div>
+        <section class="trial-progress" aria-label="Link activity">
+          <div role="status" aria-live="polite">
+            <strong id="link-state"></strong>
+            <p class="trial-small" id="link-hint"></p>
+          </div>
+          <details>
+            <summary>What just happened?</summary>
+            <p class="trial-small">The server confirms when the shared link is opened. Previewing it yourself counts too. The write indicator counts saved batches through the write link outside this form. A browser request alone cannot identify who made it.</p>
+            <p class="trial-small">If a chat only proposes a URL, check what it would do before opening it. A write link can change this workspace.</p>
+          </details>
+        </section>
         <p class="trial-small">Anyone with a link can use its permissions. Both links show all notes, tasks and board posts. Use sample text only. Deleting the workspace ends both links.</p>
         <p class="trial-small"><a id="space-report" href="/report" target="_blank" rel="noopener noreferrer">Report abuse</a> · <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a><br><span id="space-reference"></span></p>
         <p class="trial-small">Keep this tab open to see updates. Up to 40 saved batches per workspace. A server restart can end a test early.</p>

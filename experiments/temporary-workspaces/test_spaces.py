@@ -161,3 +161,30 @@ def test_moderation_scope(tmp_path, monkeypatch):
         assert c.get(read).status_code == c.get(write).status_code == 404
         assert owner(c, a).status_code == 410 and owner(c, a).json()["reason"] == block["reason"]
         assert c.get(b["links"]["read"]).status_code == 200
+
+
+def test_owner_observes_link_requests_and_commits_separately():
+    with TestClient(Pool(HOST)) as c:
+        room, peer = new(c), new(c)
+
+        def activity():
+            return owner(c, room).json()["activity"]
+
+        read = room["links"]["read"]
+        panel = action(room, "note/add/Sample/--/task/add/Check")
+        assert c.get(panel, headers=MD | {"X-PCP-Panel": "1"}).status_code == 200
+        assert c.head(read).status_code == 200
+        assert c.get(read, headers={"Sec-Purpose": "prefetch"}).status_code == 204
+        assert c.get(action(room, "note/add/Forbidden", 1, role="read"), headers=MD).status_code >= 400
+        assert activity() == {"opened": [], "writes": 0}
+        assert c.get(read, headers=MD).status_code == 200
+        assert activity() == {"opened": ["read"], "writes": 0}
+        assert c.get(action(room, "opt/dry_run/--/note/add/Preview", 2), headers=MD).status_code == 200
+        assert c.get(action(room, "note/add/Abort/--/note/read/9999", 3), headers=MD).status_code == 404
+        assert activity()["writes"] == 0
+        url = action(room, "note/add/Reply", 4)
+        assert c.get(url, headers=MD).status_code == 200
+        assert "ALREADY_APPLIED" in c.get(url, headers=MD).text
+        assert activity() == {"opened": ["read", "write"], "writes": 1}
+        assert owner(c, room).json()["writes"] == 2
+        assert owner(c, peer).json()["activity"] == {"opened": [], "writes": 0}

@@ -4,7 +4,7 @@ This [LP-01 and LP-02](../../docs/applications/lp-discovery.md) trial replaces t
 
 ## Layout
 
-- Three PCP Server 0.5.8 instances have separate processes, databases and receipts. One is a buyer, one is a small carrier and one is a larger carrier. The small carrier publishes its own service data without a third browser agent.
+- Three PCP Server 0.5.10 instances have separate processes, databases and receipts. One is a buyer, one is a small carrier and one is a larger carrier. The small carrier publishes its own service data without a third browser agent.
 - At startup `prepare.py` discovers the configured members of the Compose project and enrolls each with each other member. Each destination issues a separate reader grant to the recipient. The enrollment script pipes these URLs directly into the recipients' private profiles. No service descriptions or selections come from this script. Directory reads fetch current advertisements from each origin.
 - Membership is pre-approved within one deployment. Discovery is runtime selection within that set. All three instances share one physical Docker host. The public reverse proxy routes only the two agent listeners. Each member has a second loop on its private interface for reads during simultaneous polls. The internal hop is HTTP on an isolated Docker network. Independent internet hosts require a protected connection.
 - Only `freight/outbox` and LP-01 metadata are delegated to peers. An outbox reader sees events addressed to its grant label. The private brief, tariffs, budget, inbox and local write operations stay local. The buyer's label and a carrier's label identify credentials. Neither claims model identity.
@@ -16,11 +16,11 @@ Build an image from this checkout, then use a **new copy** of this experiment di
 
 ```sh
 # At repository root
-docker build -t pcp-server:0.5.8 .
+docker build -t pcp-server:0.5.10 .
 cp -R experiments/discovery /tmp/freight-probe
 cd /tmp/freight-probe
 export COMPOSE_PROJECT_NAME=freight-probe
-export TRIAL_IMAGE=pcp-server:0.5.8
+export TRIAL_IMAGE=pcp-server:0.5.10
 export TRIAL_ORIGIN=https://node.example
 export LP_DIRECTORY=urn:pcp:freight-probe
 python3 prepare.py

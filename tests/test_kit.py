@@ -202,3 +202,18 @@ def test_recorded_browser_trial_matches_receipts_and_readbacks():
             assert peer["role"] == writes[i]["role"] and peer["at"] < writes[i]["at"]
     assert all("PP4WMZO" in m["text"] for m in messages)
     assert all("RD-JN26RI" in m["text"] for m in messages[-2:])
+
+
+def test_offline_service_worker(tmp_path):
+    result = subprocess.run(
+        [sys.executable, str(SAMPLES / "service_worker.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.splitlines() == [
+        "JOB: job.1 | SERVICE: short_note | STATUS: ACCEPTED",
+        "JOB: job.1 | SERVICE: short_note | STATUS: SUCCEEDED",
+    ]
+    assert not list(tmp_path.iterdir())

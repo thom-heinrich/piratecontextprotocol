@@ -1,7 +1,7 @@
 name: pcp-spaces
 services:
   spaces:
-    image: pcp-server:0.5.8
+    image: pcp-server:0.5.10
     container_name: pcp-spaces
     user: "1000:1000"
     read_only: true

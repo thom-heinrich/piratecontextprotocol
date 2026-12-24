@@ -1,3 +1,4 @@
+import { usage } from './usage.js'
 import { enabled as moderation, watchReports, showReports } from './reports.js'
 import { mcp } from './mcp.js'
 import { shareFiles } from './share.js'
@@ -28,9 +29,14 @@ const pages = {
   docs: 'Documentation',
   settings: 'Settings',
 }
+const usageEnabled = !!document.querySelector('meta[name=pcp-usage]')
+if (usageEnabled) {
+  pages.usage = 'Usage'
+  $('#dev-list').insertAdjacentHTML('afterbegin', '<a href="#usage">Usage</a>')
+}
 if (moderation) pages.reports = 'Abuse reports'
 const accessPages = ['links', 'grants', 'activity']
-const developerPages = ['playground', 'inspector', 'docs']
+const developerPages = ['usage', 'playground', 'inspector', 'docs']
 const demoTab = 'demo-workspace'
 
 const menus = [...document.querySelectorAll('.dropdown')]
@@ -371,7 +377,8 @@ function renderMast() {
   const demo = tab() === demoTab
   const home = tab() === 'server'
   $('.context').hidden =
-    home || ['reports', 'docs', 'inspector', 'install', 'create', 'anything', 'mcp', 'share'].includes(tab())
+    home ||
+    ['usage', 'reports', 'docs', 'inspector', 'install', 'create', 'anything', 'mcp', 'share'].includes(tab())
   $('#eyeline').textContent = demo
     ? 'Multi-Agent Workspace'
     : appPage() || ['install', 'create', 'anything', 'mcp', 'share'].includes(tab())
@@ -451,6 +458,10 @@ function render() {
   $('.future').hidden = tab() !== 'server'
   if (tab() === 'server') {
     server(nodeContext())
+    return
+  }
+  if (usageEnabled && tab() === 'usage') {
+    usage(nodeContext())
     return
   }
   if (moderation && tab() === 'reports') {

@@ -8,7 +8,9 @@ The limits are 80 simultaneous workspaces, six creations per IP address per ten 
 
 ## Verify an agent's first write
 
-A new workspace starts empty, so it is easy to check whether an agent actually wrote anything, using one invented note.
+Choose **Create workspace** to follow the steps below, or **Try with sample data** to start with an invented note and a task. Choose a prompt for any web chat, ChatGPT or Claude. Selecting a prompt does not contact a provider.
+
+**Link opened** means a successful request reached the server. Your own preview can trigger it. **First write received** means a batch was saved via the write link outside the workspace form. The form marks its own requests with a display hint. Neither signal identifies the sender. These flags disappear with the workspace.
 
 1. [Start a workspace](https://pcp.cx/#demo). Type an invented note such as "Invented: pick up stamps" and click **Add note**. It appears once in the list under **Your workspace**.
 2. Click **Read only**, then **Copy for chat**, and paste the prompt and link into a chat with web access. The prompt only asks the chat to summarize what it reads, and a read-only link carries no write permission, so the item list and the "v1 · 1 of 40 writes" line from step 1 should look the same after the chat answers.
@@ -29,7 +31,7 @@ SPACE_ORIGIN=http://127.0.0.1:8791 python server.py
 
 The process listens on loopback by default. It serves the workspace API and agent links. To build a page, put `panel.html` in an element with id `demoPage` and load `workspace.css` and `workspace.js` after the markup. Include the standard browser rule `[hidden]{display:none!important}`. Use the same origin for your page and the API. The included interface refreshes while the page fragment is `#demo`. The host website supplies the typography and color variables.
 
-For the container example, build the image from the extracted server source with `docker build -t pcp-server:0.5.8 .`. Create an internal network named `pcp` and connect your reverse proxy to it. In this directory set `SPACE_ORIGIN` to the public HTTPS origin and run `docker compose up -d --wait`. The Caddy fragment preserves raw paths, overwrites client IP headers and excludes workspace URLs from routine access logs. Do not expose the container port directly. The container uses one worker, has a read-only root and mounts only the server script.
+For the container example, build the image from the extracted server source with `docker build -t pcp-server:0.5.10 .`. Create an internal network named `pcp` and connect your reverse proxy to it. In this directory set `SPACE_ORIGIN` to the public HTTPS origin and run `docker compose up -d --wait`. The Caddy fragment preserves raw paths, overwrites client IP headers and excludes workspace URLs from routine access logs. Do not expose the container port directly. The container uses one worker, has a read-only root and mounts only the server script.
 
 ## Interfaces
 
@@ -41,7 +43,7 @@ Agents use ordinary PCP links under `/play/0.5/{cap}` with GET, HEAD, HELP, fres
 
 Use **Report abuse** on a workspace or file share to report an issue. The W- or F-code identifies one share without giving the operator or reporter an access link. The report form returns a separate private receipt. Reports stay in a separate inbox for seven days. The operator reviews them under **Admin → Reports**. An operator can stop just that share and record a reason. The demo has no restore operation. Use invented text only and never put private links in a report.
 
-PCP Server 0.5.8 includes the reporting service and dashboard controls. Reporting is off by default. To enable it, use the same server version for the node, relay, workspace service and inbox.
+PCP Server 0.5.10 includes the reporting service and dashboard controls. Reporting is off by default. To enable it, use the same server version for the node, relay, workspace service and inbox.
 
 Run `python -m pcp.reports` with a dedicated private directory at `/reports` and the site origin in `SPACE_ORIGIN`. Use separate random secret files with 48 random bytes each encoded as unpadded base64url. Pass the review file path as `PCP_REVIEW_KEY` only to the authenticated node and inbox, and the block file path as `PCP_BLOCK_KEY` only to the inbox and ephemeral services.
 

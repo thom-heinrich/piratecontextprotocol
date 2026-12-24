@@ -295,3 +295,22 @@ def test_report_inbox_requires_admin_and_csrf(tmp_path, monkeypatch):
         assert "pcp-moderation" in c.get(ROOT).text
         assert inbox(HEADERS).status_code == 403
         assert inbox(headers).json() == {"open": 2}
+
+
+def test_private_usage_requires_session_and_csrf(tmp_path, monkeypatch):
+    import time
+
+    p = tmp_path / "usage.json"
+    now = int(time.time())
+    p.write_text(json.dumps({"start": now, "updated": now, "github": [], "hours": {}}))
+    monkeypatch.setenv("PCP_USAGE_FILE", str(p))
+    cfg = Settings(db_path=tmp_path / "db", public_base_origin=ORIGIN)
+    password = secrets.token_urlsafe(24)
+    Owner(cfg.db_path).set_password(password, username="owner")
+    with TestClient(create_app(cfg), base_url=ORIGIN) as c:
+        assert c.post(ROOT + "usage", headers=HEADERS).status_code == 401
+        headers, _ = sign_in(c, password)
+        assert "pcp-usage" in c.get(ROOT).text
+        assert c.post(ROOT + "usage", headers=HEADERS).status_code == 403
+        assert c.post(ROOT + "usage", headers=headers).json()["hours"] == {}
+        assert "pcp-usage" not in c.get(ROOT + "demo/").text

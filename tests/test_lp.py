@@ -314,16 +314,16 @@ def test_f04_f05_dead_drop_delivery_and_idempotency(tmp_path, monkeypatch):
 
     # Read-only grant with lp.dead_drop cannot write (batch route unavailable without nbl.batch,
     # and drop/deliver is disabled without core.write even when nbl.batch is present).
-    ro_dd, _ = grant(dst_db, dst_ws, READ + (lp.DEAD_DROP,))
+    ro_dd, _ = grant(dst_db, dst_ws, FED + ("std.board", lp.DEAD_DROP))
     r = dst_client.get(ro_dd + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/Check%20the%20quote")
     assert r.status_code == 404
-    rb_dd, _ = grant(dst_db, dst_ws, READ + ("nbl.batch", lp.DEAD_DROP))
+    rb_dd, _ = grant(dst_db, dst_ws, FED + ("nbl.batch", "std.board", lp.DEAD_DROP))
     r = dst_client.get(rb_dd + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/Check%20the%20quote")
     assert r.status_code == 422 and "UNKNOWN_OP" in r.text
 
     # lp.dead_drop requires PCP 0.5 and lp.discovery.
     with pytest.raises(ValueError):
-        grant(dst_db, dst_ws, ALL_BASIC_V05_MODULES + (lp.DEAD_DROP,))
+        grant(dst_db, dst_ws, ALL_BASIC_V05_MODULES + (lp.FEDERATION, lp.DEAD_DROP))
     with pytest.raises(ValueError):
         dst_db.create_grant(dst_ws.id, modules=DEAD_DROP_WRITE, protocol_version="0.4")
 
@@ -400,3 +400,351 @@ def test_f04_f05_dead_drop_delivery_and_idempotency(tmp_path, monkeypatch):
     assert "@1 OK | dd/post | dd.4 | DD_POSTED" in r_post.text
     post_view = dst_client.get(dst_write + "/read/dd/4").text
     assert "Ordinary post" in post_view and "origin=" not in post_view
+
+
+def test_lp03_database_upgrade_from_pre_origin_schema(tmp_path):
+    """Pre-LP-03 databases without origin_* columns upgrade cleanly and reopen twice."""
+    import sqlite3
+
+    db_path = tmp_path / "legacy_059.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(
+        """
+        CREATE TABLE workspaces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            project TEXT NOT NULL DEFAULT '',
+            version INTEGER NOT NULL DEFAULT 0,
+            config_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE board_posts (
+            workspace_id INTEGER NOT NULL,
+            id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'OPEN',
+            parent_id INTEGER,
+            ref_type TEXT,
+            ref_id INTEGER,
+            claimed_by_grant_id INTEGER,
+            claimed_at TEXT,
+            deleted INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (workspace_id, id)
+        );
+        INSERT INTO workspaces (id, slug, name, version, config_json, created_at)
+        VALUES (1, 'green', 'Green', 1, '{}', '2026-12-01T00:00:00Z');
+        INSERT INTO board_posts (workspace_id, id, content, status, deleted, created_at)
+        VALUES (1, 1, 'Legacy post survives upgrade', 'OPEN', 0, '2026-12-01T00:00:00Z');
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    # First startup migrates board_posts columns and creates the unique delivery index.
+    store1 = Storage(db_path)
+    with sqlite3.connect(str(db_path)) as check:
+        idx = check.execute(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name='board_post_delivery_key'"
+        ).fetchone()
+        assert idx is not None
+        row = check.execute("SELECT content FROM board_posts WHERE workspace_id=1 AND id=1").fetchone()
+        assert row == ("Legacy post survives upgrade",)
+
+    # Second startup succeeds cleanly with the preserved post intact.
+    store2 = Storage(db_path)
+    ws = store2.get_workspace_by_slug("green")
+    assert ws is not None
+    cap, _ = store2.create_grant(ws.id, modules=ALL_BASIC_V05_MODULES, protocol_version="0.5")
+    found = store2.read_object(cap, "dd", 1, protocol_version="0.5")
+    assert found is not None and found[2] is not None
+    assert found[2].content == "Legacy post survives upgrade"
+    assert found[2].origin_directory is None
+    assert store1.get_workspace_version(ws.id) == 1
+
+
+def test_lp03_scoped_board_access_hides_existing_delivery(tmp_path):
+    """A restricted grant cannot discover or distinguish a hidden delivered post."""
+    dst_db, dst_ws, dst_client = instance(tmp_path, "green")
+    blue_contact = dict(workspace="blue", node="blue-1", role="primary", epoch=1)
+    dst_db.set_workspace_config(dst_ws.id, {"lp": profile("green", contacts=[blue_contact])})
+
+    full_write, _ = grant(dst_db, dst_ws, DEAD_DROP_WRITE)
+    r1 = dst_client.get(full_write + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/Secret%20quote")
+    assert r1.status_code == 200 and "@1 OK | drop/deliver | dd.1 | DELIVERED" in r1.text
+    assert dst_db.get_workspace_version(dst_ws.id) == 1
+
+    # Restricted grant cannot see dd.1.
+    scoped_write, _ = grant(
+        dst_db, dst_ws, DEAD_DROP_WRITE, scope=GrantScope(allowed_dd_ids=frozenset({999}))
+    )
+    assert dst_client.get(scoped_write + "/read/dd/1").status_code == 404
+
+    # Both matching and conflicting text yield identical non-disclosing 404 NOT_FOUND responses.
+    for payload in ("Secret%20quote", "Different%20quote"):
+        res = dst_client.get(
+            scoped_write + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/" + payload
+        )
+        assert res.status_code == 404
+        assert "NOT_FOUND" in res.text
+        assert "dd.1" not in res.text
+        assert "Secret quote" not in res.text
+        assert "UNCHANGED" not in res.text
+        assert "DELIVERY_CONFLICT" not in res.text
+
+    assert dst_db.get_workspace_version(dst_ws.id) == 1
+    assert "Secret quote" in dst_client.get(full_write + "/read/dd/1").text
+
+
+def test_lp03_module_dependencies_enforced(tmp_path):
+    """Rev. 4 §25: lp.dead_drop requires lp.discovery, lp.federation, std.board and core.read."""
+    db, ws, client = instance(tmp_path, "green")
+    blue_contact = dict(workspace="blue", node="blue-1", role="primary", epoch=1)
+    db.set_workspace_config(ws.id, {"lp": profile("green", contacts=[blue_contact])})
+
+    # Missing lp.discovery
+    with pytest.raises(ValueError):
+        grant(db, ws, ALL_BASIC_V05_MODULES + (lp.FEDERATION, lp.DEAD_DROP))
+    # Missing lp.federation
+    with pytest.raises(ValueError):
+        grant(db, ws, ALL_BASIC_V05_MODULES + (lp.DISCOVERY, lp.DEAD_DROP))
+    # Missing std.board (has std.note only)
+    with pytest.raises(ValueError):
+        grant(
+            db,
+            ws,
+            (
+                "core.read",
+                "core.write",
+                "core.next",
+                "nbl.batch",
+                "std.note",
+                lp.DISCOVERY,
+                lp.FEDERATION,
+                lp.DEAD_DROP,
+            ),
+        )
+    # Missing std.board (no std.* modules at all)
+    with pytest.raises(ValueError):
+        grant(
+            db,
+            ws,
+            ("core.read", "core.write", "core.next", "nbl.batch", lp.DISCOVERY, lp.FEDERATION, lp.DEAD_DROP),
+        )
+
+    # Even if a legacy/tampered DB row lacks lp.federation or std.board, drop/deliver is not advertised or runnable.
+    cap, rec = grant(db, ws, DEAD_DROP_WRITE)
+    import sqlite3
+
+    for incomplete in (
+        ("core.read", "core.write", "core.next", "nbl.batch", "std.board", lp.DISCOVERY, lp.DEAD_DROP),
+        ("core.read", "core.write", "core.next", "nbl.batch", lp.DISCOVERY, lp.FEDERATION, lp.DEAD_DROP),
+    ):
+        with sqlite3.connect(str(db.db_path)) as conn:
+            conn.execute(
+                "UPDATE grants SET modules_json=? WHERE id=?", (json.dumps(list(incomplete)), rec.id)
+            )
+            conn.commit()
+        assert "drop/deliver" not in client.get(cap + "/help").text
+        res = client.get(cap + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/Blocked")
+        assert res.status_code == 422 and "UNKNOWN_OP" in res.text
+
+
+def test_lp03_cli_grant_help_and_delivery(tmp_path, monkeypatch, capsys):
+    """pcp grant create --lp dead_drop enables drop/deliver while keeping --lp federation unchanged."""
+    db_path = tmp_path / "cli_lp03.db"
+    monkeypatch.setenv("PCP_DB_PATH", str(db_path))
+    assert main(["workspace", "create", "--slug", "green", "--name", "Green"]) == 0
+    blue_contact = dict(workspace="blue", node="blue-1", role="primary", epoch=1)
+    prof_file = tmp_path / "green.json"
+    prof_file.write_text(json.dumps(profile("green", contacts=[blue_contact])), encoding="utf-8")
+    assert main(["lp", "configure", "--workspace", "green", "--file", str(prof_file)]) == 0
+    capsys.readouterr()
+
+    # Existing --lp federation grant retains its permissions (no lp.dead_drop).
+    assert main(["grant", "create", "--workspace", "green", "--profile", "rw", "--lp", "federation"]) == 0
+    fed_out = capsys.readouterr().out
+    assert "lp.dead_drop" not in fed_out
+    fed_url = next(line.split("Entry URL: ", 1)[1] for line in fed_out.splitlines() if "Entry URL: " in line)
+    fed_path = urlsplit(fed_url).path
+
+    # Explicit --lp dead_drop grant enables drop/deliver.
+    assert main(["grant", "create", "--workspace", "green", "--profile", "rw", "--lp", "dead_drop"]) == 0
+    dd_out = capsys.readouterr().out
+    assert "lp.dead_drop" in dd_out and "lp.federation" in dd_out
+    dd_url = next(line.split("Entry URL: ", 1)[1] for line in dd_out.splitlines() if "Entry URL: " in line)
+    dd_path = urlsplit(dd_url).path
+
+    cfg = Settings(db_path=db_path)
+    db = Storage(db_path)
+    with TestClient(create_app(cfg, storage=db), base_url="https://green.example", headers=MD) as c:
+        fed_help = c.get(fed_path + "/help")
+        assert fed_help.status_code == 200 and "drop/deliver" not in fed_help.text
+        dd_help = c.get(dd_path + "/help")
+        assert dd_help.status_code == 200 and "drop/deliver" in dd_help.text
+        res = c.get(dd_path + "/n/" + generate_nonce() + "/b/drop/deliver/blue:dd.19/1/From%20CLI")
+        assert res.status_code == 200 and "@1 OK | drop/deliver | dd.1 | DELIVERED" in res.text
+
+
+def test_lp03_history_projects_delivered_and_unchanged_and_respects_scope(tmp_path):
+    """core.history projects DELIVERED and UNCHANGED deliveries and omits hidden targets."""
+    dst_db, dst_ws, dst_client = instance(tmp_path, "green")
+    blue_contact = dict(workspace="blue", node="blue-1", role="primary", epoch=1)
+    dst_db.set_workspace_config(dst_ws.id, {"lp": profile("green", contacts=[blue_contact])})
+
+    hist_write, _ = grant(dst_db, dst_ws, DEAD_DROP_WRITE + ("core.history",))
+    restricted_hist, _ = grant(
+        dst_db,
+        dst_ws,
+        READER_V05_MODULES + ("core.history",),
+        scope=GrantScope(allowed_dd_ids=frozenset({999})),
+    )
+
+    prog = "/b/drop/deliver/blue:dd.19/1/History%20check"
+    r1 = dst_client.get(hist_write + "/n/" + generate_nonce() + prog)
+    assert r1.status_code == 200 and "@1 OK | drop/deliver | dd.1 | DELIVERED" in r1.text
+    r2 = dst_client.get(hist_write + "/n/" + generate_nonce() + prog)
+    assert r2.status_code == 200 and "@1 OK | drop/deliver | dd.1 | UNCHANGED" in r2.text
+
+    full_hist = dst_client.get(hist_write + "/history")
+    assert full_hist.status_code == 200
+    assert "DELIVERED dd.1" in full_hist.text
+    assert "UNCHANGED dd.1" in full_hist.text
+
+    scoped_hist = dst_client.get(restricted_hist + "/history")
+    assert scoped_hist.status_code == 200
+    assert "dd.1" not in scoped_hist.text
+    assert "DELIVERED" not in scoped_hist.text
+    assert "UNCHANGED" not in scoped_hist.text
+
+
+def test_local_service_jobs_commit_replay_and_never_redispatch_unknown(tmp_path):
+    from pcp.jobs import OutcomeUnknown, run_one
+
+    db, ws, client = instance(tmp_path, "blue")
+    service = {
+        "name": "freight",
+        "description": "Check a quote",
+        "version": "1",
+        "output_schema": {"type": "boolean"},
+    }
+    db.set_workspace_config(ws.id, {"lp": profile("blue", services=[service])})
+    base, _ = grant(db, ws, WRITE + (lp.JOBS,))
+    other, _ = grant(db, ws, WRITE + (lp.JOBS,))
+    view = base + "/lp/job/"
+    assert '"version":"1"' in client.get(base + "/lp/services").text
+    assert client.get(base + "/n/" + generate_nonce() + "/b/note/add/quote").status_code == 200
+
+    calls = []
+
+    def worker(job):
+        calls.append(job)
+        if job.id == 3:
+            raise OutcomeUnknown()
+        return job.id == 1
+
+    handlers = {("freight", "1"): worker}
+    submit = base + "/n/" + generate_nonce() + "/b/job/submit/freight/1"
+    rolled_back = client.get(submit + "/--/note/read/99")
+    assert rolled_back.status_code == 404
+    assert "ACCEPTED" not in rolled_back.text or "ROLLED_BACK" in rolled_back.text
+    assert client.get(view + "1").status_code == 404
+    assert run_one(db, ws.id, handlers) is None
+    assert calls == []
+
+    for job_id, status in enumerate(("SUCCEEDED", "FAILED", "UNKNOWN"), start=1):
+        submit = base + "/n/" + generate_nonce() + "/b/job/submit/freight/1"
+        accepted = client.get(submit)
+        assert accepted.status_code == 200 and f"job.{job_id} | ACCEPTED" in accepted.text
+        replay = client.get(submit)
+        assert f"job.{job_id} | ACCEPTED" in replay.text and "ALREADY_APPLIED" in replay.text
+        assert "STATUS: ACCEPTED" in client.get(view + str(job_id)).text
+        assert client.get(other + "/lp/job/" + str(job_id)).status_code == 404
+        assert run_one(db, ws.id, handlers) == job_id
+        current = client.get(view + str(job_id)).text
+        assert "STATUS: " + status in current and "INPUT: note.1 | REVISION: 1" in current
+        assert run_one(db, ws.id, handlers) is None
+    assert [(job.id, job.version, job.text) for job in calls] == [
+        (1, "1", "quote"),
+        (2, "1", "quote"),
+        (3, "1", "quote"),
+    ]
+
+
+def test_services_dependencies_and_legacy_grant(tmp_path):
+    db, ws, client = instance(tmp_path, "blue")
+    assert lp.JOBS == lp.SERVICES == "lp.services"
+    with pytest.raises(ValueError, match="std.note"):
+        grant(db, ws, READ + (lp.SERVICES,))
+    with pytest.raises(ValueError, match="lp.discovery"):
+        grant(db, ws, ALL_BASIC_V05_MODULES + (lp.SERVICES,))
+    with pytest.raises(ValueError, match="0.5"):
+        db.create_grant(ws.id, modules=WRITE + (lp.SERVICES,), protocol_version="0.4")
+    plain, _ = grant(db, ws, WRITE)
+    assert client.get(plain + "/lp/services").status_code == 404
+    assert "job/submit" not in client.get(plain + "/help").text
+    base, g = grant(db, ws, WRITE + (lp.SERVICES,))
+    with db._connect() as con:
+        con.execute("UPDATE grants SET modules_json=? WHERE id=?", (json.dumps([*WRITE, "lp.jobs"]), g.id))
+    assert "lp.services" in client.get(base + "/lp/node").text
+    assert client.get(base + "/lp/services").status_code == 200
+    assert "job/submit" in client.get(base + "/help").text
+
+
+def test_service_names_are_unambiguous_keys():
+    service = {"name": "quote", "version": "1", "description": "Example"}
+    for rows in ([service, dict(service, version="2")], [dict(service, name="invalid-key")]):
+        with pytest.raises(ValueError, match="distinct NBL keys"):
+            lp.validate_profile("blue", profile("blue", services=rows))
+    lp.validate_profile(
+        "blue", profile("blue", services=[{"name": "read-only", "description": "Discovery only"}])
+    )
+
+
+def test_cli_services_from_profile_to_job(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "local.db"
+    monkeypatch.setenv("PCP_DB_PATH", str(db))
+    assert main(["workspace", "create", "--slug", "blue", "--name", "Blue"]) == 0
+    config = tmp_path / "service.json"
+    config.write_text(
+        json.dumps(
+            profile(
+                "blue",
+                services=[
+                    {
+                        "name": "check",
+                        "version": "1",
+                        "description": "Example",
+                        "output_schema": {"type": "boolean"},
+                    }
+                ],
+            )
+        )
+    )
+    assert main(["lp", "configure", "--workspace", "blue", "--file", str(config)]) == 0
+    args = ["grant", "create", "--workspace", "blue", "--lp", "services"]
+    assert main(args + ["--pcp-version", "0.4"]) == 1
+    capsys.readouterr()
+
+    def entry(profile):
+        assert main(args + ["--profile", profile]) == 0
+        out = capsys.readouterr().out
+        assert "lp.services" in out and "lp.federation" not in out
+        return urlsplit(out.split("Entry URL:")[-1].strip()).path
+
+    read = entry("read")
+    write = entry("rw")
+    with TestClient(create_app(Settings.from_env()), headers=MD) as c:
+        assert "/lp/services" in c.get(read).text
+        assert "job/submit" not in c.get(read + "/help").text
+        assert "INPUT: ID.note" in c.get(read + "/lp/services").text
+        assert "job/submit" in c.get(write + "/help").text
+        assert c.get(read + "/n/" + generate_nonce() + "/b/job/submit/check/1").status_code == 404
+        assert c.get(write + "/n/" + generate_nonce() + "/b/note/add/Test").status_code == 200
+        nonce = generate_nonce()
+        submitted = c.get(write + "/n/" + nonce + "/b/job/submit/check/1")
+        assert "job.1 | ACCEPTED" in submitted.text and "/lp/job/1" in submitted.text
+        assert "/lp/job/1" in c.get(write + "/receipt/" + nonce).text
+        assert "STATUS: ACCEPTED" in c.get(write + "/lp/job/1").text
+        assert c.get(read + "/lp/job/1").status_code == 404

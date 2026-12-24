@@ -2,6 +2,8 @@
 
 Integrated technical specification · Revision 4 · 20 December 2026
 
+By [Thom Heinrich](https://thomheinrich.com/) · [Download the specification (PDF)](https://pcp.cx/try/PCP-0.5-Technical-Specification-Rev4-Thom-Heinrich.pdf) · [GitHub](https://github.com/thom-heinrich/piratecontextprotocol)
+
 PCP 0.5 / NBL 0.1 / LP 0.1 / PCP Link 0.1
 
 Online edition with reference-server clarifications for 0.5.3, 22 December 2026. These notes describe the interoperability choices of the reference profile. The [original PDF](https://pcp.cx/try/PCP-0.5-Technical-Specification-Rev4.pdf) and [implementation archive](https://pcp.cx/try/PCP-0.5-Implementation-Rev4.zip) preserve the 20 December edition and its original fixtures.

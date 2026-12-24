@@ -4,7 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pcp-server"
-version = "0.5.8"
+authors = [{ name = "Thom Heinrich" }]
+maintainers = [{ name = "Thom Heinrich" }]
+version = "0.5.10"
 description = "PCP Reference Server & Application Host for PCP 0.5 Basic, NBL 0.1 and PCP 0.4 compatibility"
 readme = "README.md"
 license = "MIT"
@@ -18,6 +20,12 @@ dependencies = [
     "websockets>=15,<19",
     "jsonschema>=4.18,<5",
 ]
+
+[project.urls]
+Homepage = "https://pcp.cx/"
+Repository = "https://github.com/thom-heinrich/piratecontextprotocol"
+Documentation = "https://pcp.cx/try"
+Author = "https://thomheinrich.com/"
 
 [project.optional-dependencies]
 dev = [
@@ -68,7 +76,7 @@ include = [
     "/docs/README.md", "/docs/roadmap-ideas.md", "/docs/applications/*.md",
     "/docs/compatibility/*.md", "/docs/deployment/*.md", "/docs/specification/*.md",
     "/docs/field-studies/*.md", "/docs/field-studies/*-2026-12-21.json",
-    "/examples/README.md", "/examples/*/manifest.yaml", "/examples/*/handlers.py",
+    "/examples/README.md", "/examples/service_worker.py", "/examples/*/manifest.yaml", "/examples/*/handlers.py",
     "/experiments/*/*.py", "/experiments/*/README.md", "/experiments/*/Caddyfile.fragment",
     "/experiments/*/*.yaml", "/experiments/*/prepare.sh", "/experiments/*/*/handlers.py",
     "/experiments/temporary-workspaces/panel.html", "/experiments/temporary-workspaces/workspace.js",

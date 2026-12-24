@@ -18,6 +18,7 @@ from starlette.responses import Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
+from pcp import usage
 from pcp.app import _apply_pcp_headers, _preview_request
 from pcp.config import Settings
 from pcp.handover import encode_handover_path, reader_ua_prefix
@@ -262,6 +263,8 @@ def gateway(public_origin=None):
             if sender and share.reference:
                 ready["reference"] = share.reference
             await ws.send_json(ready)
+            if usage.SOCKET:
+                usage.add("share", usage.actor(ws.headers))
             frames = Window(40, 2)
             while share.live():
                 msg = await asyncio.wait_for(receive(ws, 65536), share.deadline - time.monotonic())
@@ -344,7 +347,10 @@ def gateway(public_origin=None):
                 outstanding -= 1
             if not doc or not share.live():
                 return answer(404)
-        return answer(200, render(share, doc, media, reader_ua_prefix(ua), host), media)
+        page = render(share, doc, media, reader_ua_prefix(ua), host)
+        if usage.SOCKET and doc is not None:
+            usage.add("fileRead", usage.actor(request.headers))
+        return answer(200, page, media)
 
     async def remove(ref, reason):
         share = next((s for s in active.values() if s.reference == ref and s.live()), None)

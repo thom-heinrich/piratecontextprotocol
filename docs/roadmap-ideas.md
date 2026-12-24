@@ -28,7 +28,7 @@ or implied by the current protocol specification.
 6. **Live MCP calls**. The [snapshot adapter](applications/mcp.md) lets the owner
    run a tool and share selected fields. The proposed PCP Link bridge (Rev. 4
    Part IV) would let an agent request a new call with approved inputs.
-   Job tracking, confirmation and recovery after a lost response remain open.
+   LP-05 now records [local jobs](applications/lp-jobs.md) and uncertain outcomes. Live tool calls, confirmation and reconciliation remain open.
 7. **Permissionless A2A governance** — discovery, identity, rate-limiting, and
    spam protection for cross-node agent-to-agent workflows (extending the
    Liberation Protocol 0.1 module map in Rev. 4 Part III).

@@ -24,6 +24,7 @@ LP_EXTENSION_SPECS = (
         summary="Deliver a board post copy from another directory workspace idempotently",
     ),
 )
+LP_EXTENSION_REGISTRY = Registry(list(LP_EXTENSION_SPECS))
 
 READER_MODULES = ("core.read",)
 

@@ -26,6 +26,11 @@ def execute(
 
     name = op.op
 
+    if name == "job/submit":
+        from pcp.jobs import submit
+
+        return submit(store, conn, ws_id, grant, op, slot_values)
+
     # ── std.note ────────────────────────────────────────────────────
     if name == "note/add":
         text = str(op.args[0])
@@ -481,6 +486,8 @@ def execute(
         meta = {"origin": origin, "origin_rev": str(origin_rev)}
         if existing is not None:
             existing_id = int(existing["id"])
+            if not grant.can_see_dd(existing_id):
+                raise _DomainError("NOT_FOUND", 404, target=origin)
             if str(existing["content"]) == text:
                 return (
                     SlotResult(

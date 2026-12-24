@@ -11,6 +11,10 @@ Install the server from the [repository root](../README.md#quickstart). With tha
 
 The launcher prints private loopback URLs valid for 30 minutes. Press Ctrl+C to discard the temporary database. Keep the listener running while testing.
 
+## Run a local service job
+
+Run `python examples/service_worker.py` from the repository root. The worker checks the length of a synthetic note, prints the same job ID with `ACCEPTED` and `SUCCEEDED`, then removes its temporary database. [Connect the worker to a workspace](../docs/applications/lp-jobs.md).
+
 ## Install an example permanently
 
 Run these commands in the repository root with the same environment as your server. Use a fresh workspace slug.
