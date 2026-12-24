@@ -9,6 +9,7 @@ from dataclasses import replace
 from pcp.lp import (
     DISCOVERY,
     FEDERATION,
+    JOBS,
     NAME,
     OBJECT,
     REFERENCE,
@@ -20,6 +21,10 @@ from pcp.v05.projection import ActionCandidate, build_extension_page
 
 
 def parse(parts):
+    if parts == ["lp", "services"]:
+        return {"action": "services", "target": ""}
+    if len(parts) == 3 and parts[:2] == ["lp", "job"] and re.fullmatch(r"[1-9][0-9]{0,18}", parts[2]):
+        return {"action": "job", "target": parts[2]}
     if parts in (["lp", "node"], ["lp", "directory"]):
         return {"action": parts[1], "target": ""}
     if len(parts) == 3 and parts[1] in ("resolve", "record"):
@@ -39,7 +44,9 @@ def render_lp(*, store, cap, action, target, base_b, settings, token_fn, reader_
     if not result:
         return None
     grant, snap = result
-    permission = DISCOVERY if action in ("node", "record") else FEDERATION
+    permission = {"node": DISCOVERY, "record": DISCOVERY, "services": JOBS, "job": JOBS}.get(
+        action, FEDERATION
+    )
     if permission not in grant.module_set:
         return None
     ws = snap.workspace
@@ -75,7 +82,19 @@ def render_lp(*, store, cap, action, target, base_b, settings, token_fn, reader_
         )
 
     try:
-        if action == "node":
+        if action == "services":
+            rows = ["SERVICES:"] + [
+                "SERVICE: " + service.model_dump_json(exclude_none=True)
+                for service in record.services
+                if service.version is not None
+            ]
+        elif action == "job":
+            from pcp.jobs import job_rows
+
+            rows = job_rows(store, grant, int(target))
+            if rows is None:
+                return None
+        elif action == "node":
             rows = ["LP_RECORD: " + record.model_dump_json(), *record.rows()]
         elif action == "directory":
             rows = [f"DIRECTORY: {record.directory}"]

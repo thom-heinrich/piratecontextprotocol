@@ -288,3 +288,56 @@ def test_provider_rechecks_capacity_after_quote(tmp_path, monkeypatch):
     result = handler("trial", context)
     assert result["published"]["booking"].startswith("bk_")
     assert data["remaining"]["gull"] == 2
+
+
+def test_local_service_jobs_commit_replay_and_never_redispatch_unknown(tmp_path):
+    from pcp.jobs import OutcomeUnknown, run_one
+
+    db, ws, client = instance(tmp_path, "blue")
+    service = {
+        "name": "freight",
+        "description": "Check a quote",
+        "version": "1",
+        "output_schema": {"type": "boolean"},
+    }
+    db.set_workspace_config(ws.id, {"lp": profile("blue", services=[service])})
+    base, _ = grant(db, ws, WRITE + (lp.JOBS,))
+    other, _ = grant(db, ws, WRITE + (lp.JOBS,))
+    view = base + "/lp/job/"
+    assert '"version":"1"' in client.get(base + "/lp/services").text
+    assert client.get(base + "/n/" + generate_nonce() + "/b/note/add/quote").status_code == 200
+
+    calls = []
+
+    def worker(job):
+        calls.append(job)
+        if job.id == 3:
+            raise OutcomeUnknown()
+        return job.id == 1
+
+    handlers = {("freight", "1"): worker}
+    submit = base + "/n/" + generate_nonce() + "/b/job/submit/freight/1"
+    rolled_back = client.get(submit + "/--/note/read/99")
+    assert rolled_back.status_code == 404
+    assert "ACCEPTED" not in rolled_back.text or "ROLLED_BACK" in rolled_back.text
+    assert client.get(view + "1").status_code == 404
+    assert run_one(db, ws.id, handlers) is None
+    assert calls == []
+
+    for job_id, status in enumerate(("SUCCEEDED", "FAILED", "UNKNOWN"), start=1):
+        submit = base + "/n/" + generate_nonce() + "/b/job/submit/freight/1"
+        accepted = client.get(submit)
+        assert accepted.status_code == 200 and f"job.{job_id} | ACCEPTED" in accepted.text
+        replay = client.get(submit)
+        assert f"job.{job_id} | ACCEPTED" in replay.text and "ALREADY_APPLIED" in replay.text
+        assert "STATUS: ACCEPTED" in client.get(view + str(job_id)).text
+        assert client.get(other + "/lp/job/" + str(job_id)).status_code == 404
+        assert run_one(db, ws.id, handlers) == job_id
+        current = client.get(view + str(job_id)).text
+        assert "STATUS: " + status in current and "INPUT: note.1 | REVISION: 1" in current
+        assert run_one(db, ws.id, handlers) is None
+    assert [(job.id, job.version, job.text) for job in calls] == [
+        (1, "1", "quote"),
+        (2, "1", "quote"),
+        (3, "1", "quote"),
+    ]

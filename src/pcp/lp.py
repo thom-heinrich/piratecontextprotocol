@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DISCOVERY = "lp.discovery"
 FEDERATION = "lp.federation"
+JOBS = "lp.jobs"
 NAME = r"[a-z][a-z0-9_-]{0,62}"
 OBJECT = r"(note|task|dd)\.([1-9][0-9]{0,18})"
 ID = Annotated[str, Field(pattern=f"^{NAME}$")]
@@ -41,6 +42,8 @@ class Model(BaseModel):
 class Service(Model):
     name: ID
     description: str = Field(min_length=1, max_length=240)
+    version: str | None = Field(default=None, min_length=1, max_length=64)
+    output_schema: dict | None = None
     attributes: dict[ID, str | int | bool] = Field(default_factory=dict, max_length=16)
 
 
@@ -95,7 +98,7 @@ class Record(Identity):
             f"ROLE: {self.role} | STATE: v{self.state} | PCP: {self.pcp} | LP: {self.lp}",
             f"MODULES: {' '.join(self.modules)}",
             f"SEEN_AT: {self.seen_at}",
-            *["SERVICE: " + s.model_dump_json() for s in self.services],
+            *["SERVICE: " + s.model_dump_json(exclude_none=True) for s in self.services],
         ]
 
 

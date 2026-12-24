@@ -40,6 +40,16 @@ operations:
   mutation: ticket
   summary: Stage logical deletion of a note (60s ticket)
   handler: execute
+- name: job/submit
+  module: lp.jobs
+  effect: WRITE
+  parameters:
+    service: KEY
+    note_id: ID.note
+  returns: job
+  mutation: data
+  summary: Record a local note job for a configured service
+  handler: execute
 - name: task/add
   module: std.task
   effect: WRITE
