@@ -17,6 +17,7 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from pcp import usage
 from pcp.app import PCPApplication
 from pcp.config import Settings
 from pcp.link import origin
@@ -56,6 +57,8 @@ class MemoryStore(Storage):
     def __init__(self):
         key = secrets.token_hex(16)
         self.uri = f"file:space_{key}?mode=memory&cache=shared"
+        self.active_once = self.external_once = False
+        self.client = "other"
         self.panel_request = False
         self.link_writes = 0
         self.anchor = self._connect()
@@ -86,6 +89,7 @@ class MemoryStore(Storage):
                     http_status=429, result="ERROR", code="SPACE_FULL", now_ts=self.clock()
                 )
         outcome = super().execute_batch(**args)
+        usage.batch(self, plan, outcome)
         if (
             not self.panel_request
             and outcome.receipt_stored
@@ -103,6 +107,7 @@ class Space:
         self.owner = secrets.token_urlsafe(32)
         self.reference = "W-" + secrets.token_hex(12).upper()
         self.lock = asyncio.Lock()
+        self.opened = self.used_by_assistant = False
         self.open_roles = set()
         self.store = MemoryStore()
         try:
@@ -276,6 +281,8 @@ class Pool:
                 room = Space(self.base, self.ttl, self.clock)
                 self.owners[room.owner] = room
                 self.links.update(dict.fromkeys(room.links.values(), room))
+                if usage.SOCKET:
+                    usage.add("new", usage.actor(request.headers))
                 links = {role: f"{self.base}{MOUNT}/{cap}" for role, cap in room.links.items()}
                 return JSONResponse(
                     dict(
@@ -320,6 +327,8 @@ class Pool:
                 send = reporting_send(send, self.base, room.reference)
             # The lock covers the entire request. The UI hint never authorizes a request.
             room.store.panel_request = request.headers.get("x-pcp-panel") == "1"
+            if usage.SOCKET:
+                room.store.client = usage.actor(request.headers)
             role = "read" if match[1].decode("ascii") == room.links["read"] else "write"
 
             async def observe(message):
@@ -330,6 +339,7 @@ class Pool:
                     and not room.store.panel_request
                 ):
                     room.open_roles.add(role)
+                    usage.visit(room, raw)
                 await send(message)
 
             await room.app(request.scope, empty_body, observe)

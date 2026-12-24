@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import secrets
 import sqlite3
 import time
@@ -71,6 +72,7 @@ async def read_body(request, limit: int):
 class WebAdmin:
     def __init__(self, cfg, store):
         self.cfg = cfg
+        self.usage_file = os.getenv("PCP_USAGE_FILE")
         self.review_key = secret("PCP_REVIEW_KEY")
         self.headers = dict(HEADERS)
         csp = HEADERS["Content-Security-Policy"]
@@ -159,6 +161,8 @@ class WebAdmin:
             if not session:
                 return FileResponse(STATIC / "login.html")
             html = (STATIC / "index.html").read_text("utf-8").replace("/_assets/", ASSETS)
+            if self.usage_file and path == "/":
+                html = html.replace("<head>", '<head><meta name="pcp-usage" content="enabled">')
             if self.review_key and path == "/":
                 html = html.replace("<head>", '<head><meta name="pcp-moderation" content="enabled">')
             return HTMLResponse(
@@ -170,6 +174,14 @@ class WebAdmin:
             csrf = request.headers.get("x-pcp-csrf", "")
             if not csrf.isascii() or not secrets.compare_digest(csrf, session.csrf):
                 return error(403, "Reload the admin page and try again.")
+            if path == "/usage" and self.usage_file:
+                from pcp.usage_collector import read_snapshot
+
+                try:
+                    snapshot = await asyncio.to_thread(read_snapshot, self.usage_file)
+                    return JSONResponse(snapshot)
+                except (OSError, ValueError, TypeError, KeyError):
+                    return error(503, "Usage report unavailable.")
             if path == "/reports" and self.review_key:
                 try:
                     data = await payload(request)
