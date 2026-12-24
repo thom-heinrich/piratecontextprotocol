@@ -15,7 +15,7 @@ The agent needs a browser or web tool that can open the link. Its permissions de
 
 ## Quickstart
 
-[Start a free 60-minute workspace](https://pcp.cx/#demo) without registration. Add a note or task and copy a read-only or read/write link for your agent. Use test data only. You can delete the workspace early to stop both links.
+[Start a free 60-minute workspace](https://pcp.cx/#demo) without registration. Add a note or task and copy a read-only or read/write link for your agent. Use test data only. You can delete the workspace early to stop both links. [Verify that an agent's first write actually happened](experiments/temporary-workspaces/README.md#verify-an-agents-first-write).
 
 To keep workspaces on your own machine, give a coding agent with terminal access this prompt.
 
