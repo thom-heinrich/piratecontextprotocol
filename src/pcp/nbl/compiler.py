@@ -222,6 +222,35 @@ def _validate_value(
             )
         return decoded, None
 
+    if kind == "INT":
+        if not POSITIVE_INT_RE.fullmatch(decoded):
+            return None, Diagnostic(
+                "INVALID_TYPE", 422, slot=current_slot, message="Expected positive integer"
+            )
+        val = int(decoded)
+        if val < 1 or val > MAX_INT64:
+            return None, Diagnostic("INVALID_TYPE", 422, slot=current_slot, message="INT out of int64 range")
+        return val, None
+
+    if kind.startswith("QUALIFIED."):
+        from pcp.lp import QUALIFIED_REF
+
+        expected_type = kind[10:]
+        m = QUALIFIED_REF.fullmatch(decoded)
+        if not m or m.group("type") != expected_type:
+            return None, Diagnostic(
+                "INVALID_TYPE",
+                422,
+                slot=current_slot,
+                message=f"Expected directory-qualified workspace:{expected_type}.N reference",
+            )
+        obj_id = int(m.group("id"))
+        if obj_id < 1 or obj_id > MAX_INT64:
+            return None, Diagnostic(
+                "INVALID_TYPE", 422, slot=current_slot, message=f"{kind} ID out of int64 range"
+            )
+        return decoded, None
+
     if kind.startswith("ID."):
         expected_type = kind[3:]
         if decoded.startswith("@"):

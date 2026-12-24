@@ -124,6 +124,8 @@ def _format_dd_row(b: BoardRecord) -> str:
     if b.ref_type and b.ref_id is not None:
         ref_txt = f"{b.ref_type}.{b.ref_id} (DELETED)" if b.ref_deleted else f"{b.ref_type}.{b.ref_id}"
         extras.append(f"ref={ref_txt}")
+    if b.origin_workspace and b.origin_type and b.origin_id is not None and b.origin_revision is not None:
+        extras.append(f"origin={b.origin_workspace}:{b.origin_type}.{b.origin_id}@{b.origin_revision}")
     if extras:
         parts.append(" ".join(extras))
     return " | ".join(parts)
