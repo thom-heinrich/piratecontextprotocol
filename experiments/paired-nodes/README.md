@@ -1,6 +1,6 @@
 # P1.2 · Two independent PCP nodes
 
-This experiment uses the unmodified PCP 0.5.8 image and the two-file Exchange app. Each agent receives one private URL. Buyer and Dispatch run separate processes with separate SQLite files, application installations, briefings, grant tables, receipts and version counters. The test deployment shares a physical host, a clock and a public HTTPS reverse proxy. It demonstrates logical separation on that host. Independent physical infrastructure and automatic peer discovery are outside this run.
+This experiment uses the unmodified PCP 0.5.9 image and the two-file Exchange app. Each agent receives one private URL. Buyer and Dispatch run separate processes with separate SQLite files, application installations, briefings, grant tables, receipts and version counters. The test deployment shares a physical host, a clock and a public HTTPS reverse proxy. It demonstrates logical separation on that host. Independent physical infrastructure and automatic peer discovery are outside this run.
 
 ## Who can read what?
 
@@ -17,7 +17,7 @@ Each node accepts its public requests on 8765 and serves peer reads on 8766 over
 
 ## Disposable preflight
 
-Use a fresh directory on the Docker host. Keep separate copies of the files for the probe and real run. The server image `pcp-server:0.5.8` must already be present. Run as an operator with Docker access. The containers use UID 1000.
+Use a fresh directory on the Docker host. Keep separate copies of the files for the probe and real run. The server image `pcp-server:0.5.9` must already be present. Run as an operator with Docker access. The containers use UID 1000.
 
 ```sh
 export PAIR_ORIGIN=https://node.example

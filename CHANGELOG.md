@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.9
+
+- Credit [Thom Heinrich](https://thomheinrich.com/) as the creator and maintainer of Pirate Context Protocol in the documentation, MIT license and Python package metadata. The existing PCP Contributors notice remains in place.
+- The [Revision 4 PDF](https://pcp.cx/try/PCP-0.5-Technical-Specification-Rev4-Thom-Heinrich.pdf) now names the author on the first page and in the document properties. The protocol, attached files and server behavior are unchanged from 0.5.8.
+
 ## 0.5.8
 
 - [Start a temporary workspace](https://pcp.cx/#demo) with separate read-only and read/write links. Each workspace holds text in memory for up to 60 minutes. Deleting it ends both links.
