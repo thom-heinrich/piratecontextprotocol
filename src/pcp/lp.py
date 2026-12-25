@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 DISCOVERY = "lp.discovery"
 FEDERATION = "lp.federation"
 SERVICES = "lp.services"
+TASKS = "lp.tasks"
 # Kept for Python callers of the pre-release LP-05 implementation.
 JOBS = SERVICES
 

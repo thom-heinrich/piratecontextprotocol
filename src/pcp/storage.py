@@ -266,6 +266,10 @@ class TaskRecord:
     revision: int
     created_at: str
     completed_at: str | None
+    managed: bool = False
+    generation: int = 0
+    lease_expires_at: float | None = None
+    result_note_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -477,6 +481,11 @@ CREATE TABLE IF NOT EXISTS tasks (
     deleted INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     completed_at TEXT,
+    managed INTEGER NOT NULL DEFAULT 0,
+    generation INTEGER NOT NULL DEFAULT 0,
+    lease_grant_id INTEGER,
+    lease_expires_at REAL,
+    result_note_id INTEGER,
     PRIMARY KEY (workspace_id, id)
 );
 
@@ -580,6 +589,7 @@ class Storage:
         db_path: Path,
         *,
         confirm_ttl_seconds: int = 60,
+        lease_seconds: int = 120,
         busy_timeout_ms: int = 2000,
         clock: ClockFn | None = None,
     ) -> None:
@@ -587,6 +597,7 @@ class Storage:
         self.applications = Applications(self.db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.confirm_ttl_seconds = confirm_ttl_seconds
+        self.lease_seconds = lease_seconds
         self.busy_timeout_ms = busy_timeout_ms
         self.clock: ClockFn = clock or time.time
         conn = self._connect()
@@ -616,6 +627,17 @@ class Storage:
         # Persist an explicit cursor even for pre-upgrade rows. Never infer authors retrospectively.
         conn.execute("UPDATE receipts SET history_id = rowid WHERE history_id IS NULL")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS receipt_order ON receipts(workspace_id, history_id)")
+
+        task_cols = {r["name"] for r in conn.execute("PRAGMA table_info(tasks)")}
+        for column, sql_type in (
+            ("managed", "INTEGER NOT NULL DEFAULT 0"),
+            ("generation", "INTEGER NOT NULL DEFAULT 0"),
+            ("lease_grant_id", "INTEGER"),
+            ("lease_expires_at", "REAL"),
+            ("result_note_id", "INTEGER"),
+        ):
+            if column not in task_cols:
+                conn.execute(f"ALTER TABLE tasks ADD COLUMN {column} {sql_type}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(
@@ -2101,6 +2123,10 @@ class Storage:
             revision=int(row["revision"]),
             created_at=str(row["created_at"]),
             completed_at=row["completed_at"],
+            managed=bool(row["managed"]),
+            generation=int(row["generation"]),
+            lease_expires_at=row["lease_expires_at"],
+            result_note_id=row["result_note_id"],
         )
 
     @staticmethod

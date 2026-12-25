@@ -1434,6 +1434,7 @@ def create_app(
     store = storage or Storage(
         cfg.db_path,
         confirm_ttl_seconds=cfg.confirm_ttl_seconds,
+        lease_seconds=cfg.lease_seconds,
         busy_timeout_ms=cfg.busy_timeout_ms,
     )
     return PCPApplication(cfg, store, token_fn=token_fn)
