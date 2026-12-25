@@ -219,6 +219,8 @@ def execute(
         ).fetchone()
         if row is None:
             raise _DomainError("NOT_FOUND", 404, target=f"task.{tid}")
+        if int(row["managed"]):
+            raise _DomainError("LEASE_REQUIRED", 409, target=f"task.{tid}", error_target=("task", tid))
         if str(row["status"]) == "DONE":
             return (
                 SlotResult(
@@ -248,6 +250,56 @@ def execute(
             ),
             ("task", tid),
             True,
+        )
+
+    # ── lp.tasks (Rev. 4 §28, LP-04) ────────────────────────────────
+    if name == "work/add":
+        title = str(op.args[0])
+        prio = str(op.kwargs.get("prio", "normal"))
+        due = op.kwargs.get("due")
+        ref_type, ref_id = store._resolve_ref(op.kwargs.get("ref"), slot_values)
+        if ref_type is not None and ref_id is not None:
+            store._verify_ref_exists(conn, ws_id, ref_type, ref_id, grant=grant)
+        tid = store._allocate_id(conn, ws_id, "task")
+        conn.execute(
+            """
+            INSERT INTO tasks (
+                workspace_id, id, title, status, prio, due,
+                ref_type, ref_id, revision, deleted, created_at, managed, generation
+            ) VALUES (?, ?, ?, 'OPEN', ?, ?, ?, ?, 1, 0, ?, 1, 0)
+            """,
+            (ws_id, tid, title, prio, due, ref_type, ref_id, now_iso),
+        )
+        meta: dict[str, str] = {"managed": "true", "generation": "0"}
+        if ref_type is not None and ref_id is not None:
+            meta["ref"] = f"{ref_type}.{ref_id}"
+        if prio != "normal":
+            meta["prio"] = prio
+        if due:
+            meta["due"] = str(due)
+        return (
+            SlotResult(
+                slot=op.slot,
+                status="OK",
+                op=name,
+                code="TASK_CREATED",
+                target=f"task.{tid}",
+                meta=meta,
+            ),
+            ("task", tid),
+            True,
+        )
+
+    if name in ("work/claim", "work/renew", "work/release", "work/finish"):
+        return _execute_lease_op(
+            store,
+            conn,
+            ws_id=ws_id,
+            grant=grant,
+            op=op,
+            slot_values=slot_values,
+            now_ts=now_ts,
+            now_iso=now_iso,
         )
 
     # ── std.memory ──────────────────────────────────────────────────
@@ -522,3 +574,165 @@ def execute(
         )
 
     raise _DomainError("UNKNOWN_OP", 422)
+
+
+def _managed_task_row(
+    store,
+    conn: sqlite3.Connection,
+    ws_id: int,
+    grant: GrantRecord,
+    tid: int,
+):
+    from pcp.storage import _DomainError
+
+    if not grant.can_see_task(tid):
+        raise _DomainError("NOT_FOUND", 404, target=f"task.{tid}")
+    row = conn.execute(
+        "SELECT * FROM tasks WHERE workspace_id = ? AND id = ? AND deleted = 0",
+        (ws_id, tid),
+    ).fetchone()
+    if row is None:
+        raise _DomainError("NOT_FOUND", 404, target=f"task.{tid}")
+    if not int(row["managed"]):
+        raise _DomainError("LEASE_REQUIRED", 409, target=f"task.{tid}", error_target=("task", tid))
+    return row
+
+
+def _lease_is_current(row, grant: GrantRecord, now_ts: float) -> bool:
+    """§28.2: a lease is current while now is strictly earlier than expiry."""
+    if str(row["status"]) != "LEASED":
+        return False
+    if row["lease_grant_id"] is None or int(row["lease_grant_id"]) != grant.id:
+        return False
+    return row["lease_expires_at"] is not None and now_ts < float(row["lease_expires_at"])
+
+
+def _execute_lease_op(
+    store,
+    conn: sqlite3.Connection,
+    *,
+    ws_id: int,
+    grant: GrantRecord,
+    op: Operation,
+    slot_values: dict[int, tuple[str, int]],
+    now_ts: float,
+    now_iso: str,
+):
+    """LP-04 work/claim, work/renew, work/release, work/finish at the authority (§28)."""
+    from pcp.storage import _DomainError, epoch_to_iso
+
+    name = op.op
+    tid = store._resolve_id(op.args[0], slot_values)
+    row = _managed_task_row(store, conn, ws_id, grant, tid)
+    target = f"task.{tid}"
+    generation = int(row["generation"])
+
+    if name == "work/claim":
+        leased = row["lease_expires_at"] is not None and now_ts < float(row["lease_expires_at"])
+        if str(row["status"]) == "DONE" or (str(row["status"]) == "LEASED" and leased):
+            raise _DomainError("CLAIM_CONFLICT", 409, target=target, error_target=("task", tid))
+        next_gen = generation + 1
+        expires_at = now_ts + store.lease_seconds
+        cur = conn.execute(
+            """
+            UPDATE tasks
+            SET status = 'LEASED', generation = ?, lease_grant_id = ?,
+                lease_expires_at = ?, revision = revision + 1
+            WHERE workspace_id = ? AND id = ? AND generation = ? AND deleted = 0
+            """,
+            (next_gen, grant.id, expires_at, ws_id, tid, generation),
+        )
+        if cur.rowcount == 0:
+            raise _DomainError("CLAIM_CONFLICT", 409, target=target, error_target=("task", tid))
+        return (
+            SlotResult(
+                slot=op.slot,
+                status="OK",
+                op=name,
+                code="WORK_CLAIMED",
+                target=target,
+                meta={"generation": str(next_gen), "expires": epoch_to_iso(expires_at)},
+            ),
+            ("task", tid),
+            True,
+        )
+
+    # Renew, release and finish all require the caller's current lease and generation.
+    if not _lease_is_current(row, grant, now_ts) or generation != int(op.args[1]):
+        raise _DomainError("STALE_LEASE", 409, target=target, error_target=("task", tid))
+
+    if name == "work/renew":
+        expires_at = now_ts + store.lease_seconds
+        conn.execute(
+            """
+            UPDATE tasks SET lease_expires_at = ?, revision = revision + 1
+            WHERE workspace_id = ? AND id = ? AND generation = ? AND deleted = 0
+            """,
+            (expires_at, ws_id, tid, generation),
+        )
+        return (
+            SlotResult(
+                slot=op.slot,
+                status="OK",
+                op=name,
+                code="WORK_RENEWED",
+                target=target,
+                meta={"generation": str(generation), "expires": epoch_to_iso(expires_at)},
+            ),
+            ("task", tid),
+            True,
+        )
+
+    if name == "work/release":
+        conn.execute(
+            """
+            UPDATE tasks
+            SET status = 'OPEN', lease_grant_id = NULL, lease_expires_at = NULL,
+                revision = revision + 1
+            WHERE workspace_id = ? AND id = ? AND generation = ? AND deleted = 0
+            """,
+            (ws_id, tid, generation),
+        )
+        return (
+            SlotResult(
+                slot=op.slot,
+                status="OK",
+                op=name,
+                code="WORK_RELEASED",
+                target=target,
+                meta={"generation": str(generation)},
+            ),
+            ("task", tid),
+            True,
+        )
+
+    note_id = store._resolve_id(op.args[2], slot_values)
+    if not grant.can_see_note(note_id):
+        raise _DomainError("NOT_FOUND", 404, target=f"note.{note_id}")
+    note_row = conn.execute(
+        "SELECT id FROM notes WHERE workspace_id = ? AND id = ? AND deleted = 0",
+        (ws_id, note_id),
+    ).fetchone()
+    if note_row is None:
+        raise _DomainError("NOT_FOUND", 404, target=f"note.{note_id}")
+    conn.execute(
+        """
+        UPDATE tasks
+        SET status = 'DONE', completed_at = ?, result_note_id = ?,
+            lease_grant_id = NULL, lease_expires_at = NULL, revision = revision + 1
+        WHERE workspace_id = ? AND id = ? AND generation = ? AND deleted = 0
+        """,
+        (now_iso, note_id, ws_id, tid, generation),
+    )
+    return (
+        SlotResult(
+            slot=op.slot,
+            status="OK",
+            op=name,
+            code="WORK_FINISHED",
+            target=target,
+            meta={"generation": str(generation), "result": f"note.{note_id}"},
+        ),
+        ("task", tid),
+        True,
+    )

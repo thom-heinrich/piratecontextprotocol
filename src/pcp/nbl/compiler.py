@@ -215,6 +215,14 @@ def _validate_value(
             )
         return decoded, None
 
+    if kind == "GEN":
+        if not POSITIVE_INT_RE.fullmatch(decoded):
+            return None, Diagnostic("INVALID_TYPE", 422, slot=current_slot, message="Expected positive GEN")
+        val = int(decoded)
+        if val < 1 or val > MAX_INT64:
+            return None, Diagnostic("INVALID_TYPE", 422, slot=current_slot, message="GEN out of int64 range")
+        return val, None
+
     if kind == "TICKET":
         if not is_valid_ticket(decoded):
             return None, Diagnostic(
