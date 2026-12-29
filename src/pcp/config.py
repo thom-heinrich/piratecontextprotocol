@@ -24,6 +24,7 @@ class Settings:
     max_batch_ops: int = 10
     max_text_bytes: int = 1024
     confirm_ttl_seconds: int = 60
+    lease_seconds: int = 120
     busy_timeout_ms: int = 2000
     preview_guard: bool = True
     handover_links: bool = True
@@ -82,6 +83,7 @@ class Settings:
             max_batch_ops=max(1, min(100, int(os.environ.get("PCP_MAX_BATCH_OPS", "10")))),
             max_text_bytes=max(64, int(os.environ.get("PCP_MAX_TEXT_BYTES", "1024"))),
             confirm_ttl_seconds=max(1, int(os.environ.get("PCP_CONFIRM_TTL", "60"))),
+            lease_seconds=max(1, int(os.environ.get("PCP_LEASE_SECONDS", "120"))),
             busy_timeout_ms=max(10, int(os.environ.get("PCP_BUSY_TIMEOUT_MS", "2000"))),
             preview_guard=preview_raw in {"1", "true", "yes", "on"},
             handover_links=handover_raw in {"1", "true", "yes", "on"},

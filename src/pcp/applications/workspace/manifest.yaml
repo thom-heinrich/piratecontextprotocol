@@ -161,6 +161,59 @@ operations:
   mutation: ticket
   summary: Cancel a staged deletion ticket (must be sole op)
   handler: execute
+- name: work/add
+  module: lp.tasks
+  effect: WRITE
+  parameters:
+    title: TEXT
+  optional:
+    prio: PRIO
+    due: DATE
+    ref: REF
+  returns: task
+  mutation: data
+  summary: Create a managed task that requires a lease (LP-04)
+  handler: execute
+- name: work/claim
+  module: lp.tasks
+  effect: WRITE
+  parameters:
+    id: ID.task
+  returns: task
+  mutation: data
+  summary: Acquire an open or expired managed task lease (LP-04)
+  handler: execute
+- name: work/renew
+  module: lp.tasks
+  effect: WRITE
+  parameters:
+    id: ID.task
+    generation: GEN
+  returns: task
+  mutation: data
+  summary: Extend the current unexpired lease without changing generation (LP-04)
+  handler: execute
+- name: work/release
+  module: lp.tasks
+  effect: WRITE
+  parameters:
+    id: ID.task
+    generation: GEN
+  returns: task
+  mutation: data
+  summary: Release an active lease while keeping the generation counter (LP-04)
+  handler: execute
+- name: work/finish
+  module: lp.tasks
+  effect: WRITE
+  parameters:
+    id: ID.task
+    generation: GEN
+    note_id: ID.note
+  returns: task
+  mutation: data
+  summary: Close a managed task with a visible local result note (LP-04)
+  handler: execute
 landing_page:
   title: Demo Workspace
   handler: build_entry_page

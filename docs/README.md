@@ -13,6 +13,7 @@ For a first read, open the [agent quickstart](https://pcp.cx/pcp). To run your o
 - [Node administration](deployment/owner.md) covers the optional owner account, local cockpit and grant builder.
 - [Workspace extensions](applications/pcp-extensions.md) describes version policies, deletion tickets, attribution, history and saved programs.
 - [Local service jobs](applications/lp-jobs.md) walks through an LP-05 submission and a local worker.
+- Managed tasks (`lp.tasks`, Rev. 4 §28) use `work/add`, `work/claim`, `work/renew`, `work/release` and `work/finish` with generation-checked leases; `help` advertises `lease_seconds` on grants that enable the module.
 - [Usage counts](deployment/usage.md) explains the optional admin report and retention window.
 - [LP discovery](applications/lp-discovery.md) explains how to configure a node and its directory for LP-01 and LP-02 reads.
 - [Application kit](../kit/README.md) describes the standalone ZIP. The [two-browser exercise](../kit/LIVE.md) includes role cards and expected results.

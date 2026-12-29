@@ -123,6 +123,7 @@ def _format_limits_line(
             if "core.programs" in modules
             else ""
         )
+        + (f" lease_seconds={settings.lease_seconds}" if "lp.tasks" in modules else "")
     )
 
 
