@@ -217,7 +217,7 @@ The [reference server](docs/applications/reference-server.md) lives in `src/pcp/
 
 ## Contributing
 
-We welcome new applications and independent implementations. If you’re interested in the [Liberation Protocol](https://pcp.cx/try/lp.html), the next open modules cover reliable message delivery between nodes and shared task ownership.
+We welcome new applications and independent implementations. Developers interested in the Liberation Protocol (LP) can explore upcoming modules focused on reliable message delivery between nodes and shared task ownership.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to set up a development environment and submit changes.
 
