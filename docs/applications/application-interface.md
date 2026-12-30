@@ -26,7 +26,8 @@ For a graphical workflow, open `/pcp/admin` on your node after [admin setup](../
 
 The [optional JSON Schema](../../kit/manifest.schema.json) supplies editor hints for YAML. Use `pcp app check` to validate references, parameter order and handler signatures against the actual compiler.
 
-The [Weather example](../../src/pcp/applications/weather/) uses synthetic data. The bundled handler gives Hamburg 17 °C, 82% humidity and Overcast. Lisbon gives 22 °C, 87% humidity and Rain. Run `pcp app init weather` to copy it into a new source folder or `pcp app example weather` to install it immediately.
+The [Weather example](../../src/pcp/applications/weather/) uses synthetic data. The bundled handler gives Hamburg 12 °C, 77% humidity and Rain. Lisbon gives 22 °C, 87% humidity and Rain.
+ Run `pcp app init weather` to copy it into a new source folder or `pcp app example weather` to install it immediately.
 
 ```yaml
 interface: "0.1"
