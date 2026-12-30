@@ -1,5 +1,5 @@
 # PCP documentation
-
+> **Note:** Looking for a general overview or desktop downloads? Return to the [main project README](../README.md).
 For a first read, open the [agent quickstart](https://pcp.cx/pcp). To run your own node, use the [source checkout](../README.md#quickstart) or the [Docker guide](deployment/docker.md).
 
 ## Work with a webchat
