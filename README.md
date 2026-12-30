@@ -48,7 +48,7 @@
   <a href="https://github.com/thom-heinrich/piratecontextprotocol/releases/download/freebotter-v0.8.4/Freebotter-0.8.4-Windows-x64-Unsigned-Test-Setup.exe"><img src="assets/Freebotter-Download-Windows.svg" width="252" alt="Download for Windows — x64 · Unsigned EXE"></a>
 </p>
 
-> **Windows** — The Freebotter installer is not yet digitally signed. Microsoft Defender SmartScreen may show a warning when you run it.
+> **Windows** — The Freebotter installer is not yet digitally signed. Microsoft Defender SmartScreen may show a warning when you run it. Click **More info → Run anyway** if you downloaded the installer directly from this repository's official [Releases](https://github.com/thom-heinrich/piratecontextprotocol/releases) page.
 
 <details>
   <summary align="center">
@@ -96,7 +96,7 @@ The first page shows the available data and actions. Your server checks permissi
 To keep workspaces on your own machine, give a coding agent with terminal access this prompt.
 
 ```text
-Open https://pcp.cx/try and set up a PCP server on localhost.
+Open [https://pcp.cx/try](https://pcp.cx/try) and set up a PCP server on localhost.
 Verify that it works and show me how to access it.
 ```
 
