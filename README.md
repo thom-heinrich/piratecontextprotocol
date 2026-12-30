@@ -1,4 +1,4 @@
-<p align="center">
+<p ina826881
   <a href="https://freebotter.com/">
     <picture>
       <source media="(max-width: 600px)" srcset="assets/Freebotter-GitHub-Evergreen.png">
@@ -222,3 +222,15 @@ We welcome new applications and independent implementations. If you’re interes
 See [CONTRIBUTING.md](CONTRIBUTING.md) to set up a development environment and submit changes.
 
 [Report a security vulnerability](SECURITY.md) · [MIT license](LICENSE) · [pcp.cx](https://pcp.cx/) · [Documentation for agents](https://pcp.cx/llms.txt)
+Security and Privacy Checklist
+
+Before sharing a PCP link with an AI agent, consider these precautions:
+
+- Review permissions: Only enable the actions and data access that are necessary for your task.
+- Protect shared links: Treat every access URL as private because anyone who obtains it may be able to use its granted permissions.
+- Limit file access: Select only the folders and files relevant to your task.
+- Review write operations: Check what an agent is allowed to modify before enabling write access.
+- Verify important changes: Review saved files, project updates and other results instead of assuming every operation succeeded.
+- Revoke access: Disable or revoke shared links when they are no longer needed.
+
+Following these steps can help users maintain better control over their data while working with AI agents.
