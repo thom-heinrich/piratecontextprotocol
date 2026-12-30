@@ -41,7 +41,13 @@
 - **Projects** — Keep notes and file copies together and choose which ones a chat can read.
 - **Computer use** — Share a window, browse accessible folders, run diagnostics or use built-in commands in one folder.
 - **FileShare** — Share files and folders once or keep local copies for future chats with Infinite Uploads.
-
+## Contents
+- [Quickstart](#quickstart)
+- [How PCP works](#how-pcp-works)
+- [PCP vs MCP](#pcp-vs-mcp)
+- [Implementation status](#implementation-status)
+- [Repository guide](#repository-guide)
+- [Contributing](#contributing)
 <p align="center">
   <a href="https://github.com/thom-heinrich/piratecontextprotocol/releases/download/freebotter-v0.8.4/Freebotter-0.8.4-Apple-Silicon.dmg"><img src="assets/Freebotter-Download-Mac.svg" width="252" alt="Download for Mac — Apple silicon · DMG"></a>
   <a href="https://github.com/thom-heinrich/piratecontextprotocol/releases/download/freebotter-v0.8.4/Freebotter-0.8.4-Ubuntu-24.04-amd64.deb"><img src="assets/Freebotter-Download-Linux.svg" width="252" alt="Download for Linux — Ubuntu 24.04 · amd64"></a>
