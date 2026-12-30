@@ -80,7 +80,7 @@
 
 PCP is the open protocol behind Freebotter. You can use it to connect an AI agent to your own app, API or server through an ordinary HTTPS link. No plugin or API key is required on the chat side.
 
-The first page shows the available data and actions. Your server checks permissions on every request.
+The first page shows the available data and actions. Your server checks permissions on every request. github
 
 <p align="center">
   <a href="https://pcp.cx/"><img src="assets/website.svg" alt="Visit pcp.cx"></a>
@@ -104,7 +104,7 @@ Verify that it works and show me how to access it.
 
 <details>
 <summary>Run the dashboard and MCP editor from this checkout (Python 3.11+)</summary>
-
+github
 From the repository root on Linux, macOS or WSL, run
 
 ```sh
