@@ -53,3 +53,28 @@ uv build --out-dir dist
 The kit builder uses uv to install the wheel in a new environment. It checks all four sample applications and runs the extracted kit's tests. The release checker inspects the source distribution, wheel and ZIP and verifies documentation links. Use a fresh output directory when comparing a new release. These commands do not upload artifacts.
 
 Run the [Docker first start](docs/deployment/docker.md#first-start) against an empty volume, restart and verify that the same workspace is still present. The GitHub workflow uses a separate Compose project for this test.
+
+## Submit a pull request
+
+1. Fork the repository on GitHub and clone your fork. Keep the original repository as the `upstream` remote:
+   ```sh
+   git clone https://github.com/YOUR-USERNAME/piratecontextprotocol.git
+   cd piratecontextprotocol
+   git remote add upstream https://github.com/thom-heinrich/piratecontextprotocol.git
+   git fetch upstream
+   ```
+2. Create a focused branch from the current upstream default branch:
+   ```sh
+   git switch -c descriptive-change-name upstream/main
+   ```
+3. Make the change, add or update focused tests where appropriate, and run the relevant checks above. Review the complete diff:
+   ```sh
+   git diff --check
+   git diff
+   ```
+4. Push the branch to your fork and open a pull request against `thom-heinrich/piratecontextprotocol:main`:
+   ```sh
+   git push -u origin descriptive-change-name
+   ```
+   Explain the problem, the change, and the checks you ran. Link related issues and mention anything you could not test.
+5. Keep the pull request focused. Do not include generated build outputs, credentials, capability URLs, personal data or unrelated formatting changes.
