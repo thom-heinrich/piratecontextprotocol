@@ -55,7 +55,7 @@
     <picture><img src="assets/Freebotter-Demo.jpg" width="640" alt="How does ChatGPT know my plans when I’m signed out?"></picture><br>
     <strong>Watch me demonstrate Freebotter</strong><br>
     <sub>4 min · YouTube link and chapters</sub>
-  </summary>
+  </summary>good
 
   <p align="center">
     <a href="https://youtu.be/tBV5EizDzdE"><strong>▶ Watch the full demo on YouTube ↗</strong></a><br>
