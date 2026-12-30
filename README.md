@@ -222,3 +222,8 @@ We welcome new applications and independent implementations. If you’re interes
 See [CONTRIBUTING.md](CONTRIBUTING.md) to set up a development environment and submit changes.
 
 [Report a security vulnerability](SECURITY.md) · [MIT license](LICENSE) · [pcp.cx](https://pcp.cx/) · [Documentation for agents](https://pcp.cx/llms.txt)
+Getting Started
+
+Before using Freebotter, review the project documentation and make sure the required dependencies are installed. Follow the setup instructions carefully and check the examples to understand the available features.
+
+If you encounter any issues, review the documentation or open an issue in the repository with clear details about the problem.
