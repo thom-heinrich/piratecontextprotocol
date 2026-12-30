@@ -2,7 +2,7 @@
   <a href="https://freebotter.com/">
     <picture>
       <source media="(max-width: 600px)" srcset="assets/Freebotter-GitHub-Evergreen.png">
-      <img src="assets/Freebotter-README.jpg" width="100%" alt="Freebotter for Mac, Windows and Linux. Give your free chatbot features others pay for. Requires link access. Features vary by chat and plan.">
+      <img src="assets/Freebotter-README.jpg" width="100%" alt="Freebotter for Mac, Windows, and Linux. Give your free chatbot features others pay for. Requires link access. Features vary by chat and plan.">
     </picture>
   </a>
 </p>
