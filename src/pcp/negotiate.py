@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 HTML_MEDIA = "text/html"
 MARKDOWN_MEDIA = "text/markdown"
 HTML_CONTENT_TYPE = "text/html; charset=utf-8"
@@ -38,7 +40,9 @@ def _parse_accept_ranges(header_value: str) -> list[tuple[str, str, float, int]]
                 except ValueError:
                     valid = False
                     break
-                if q < 0.0 or q > 1.0:
+                # float("nan") passes both range comparisons, so reject
+                # non-finite weights explicitly: q=nan is not a qvalue.
+                if not math.isfinite(q) or q < 0.0 or q > 1.0:
                     valid = False
                     break
             else:
