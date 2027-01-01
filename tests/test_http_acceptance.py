@@ -96,6 +96,16 @@ def test_h02_h03_content_negotiation_and_406(pcp_env):
     assert r_406.status_code == 406
     assert len(pcp_env["store"].read_entry_snapshot(pcp_env["rw_cap"])[1].notes) == 1
 
+    # q=nan is not a qvalue: float("nan") passes q < 0 and q > 1 checks,
+    # and used to fall through to Markdown, even when Markdown had q=0.
+    for accept in [
+        "text/html;q=nan",
+        "text/html;q=nan, text/markdown;q=0",
+        "text/markdown;q=nan, text/html;q=0",
+    ]:
+        r_nan = c.get(base, headers={"Accept": accept})
+        assert r_nan.status_code == 406, accept
+
 
 def test_h04_raw_path_byte_preservation_p04_p05(pcp_env):
     c = pcp_env["client"]
